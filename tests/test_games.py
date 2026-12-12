@@ -54,3 +54,43 @@ def test_reads_additional_steam_library(tmp_path: Path):
     games = discover_steam_games([steam])
 
     assert [game.name for game in games] == ["Second Game"]
+
+
+from framesense.games import discover_epic_games
+
+
+def test_discovers_installed_epic_game_from_manifest(tmp_path: Path):
+    manifests = tmp_path / "Manifests"
+    install = tmp_path / "EpicTitle"
+    manifests.mkdir()
+    install.mkdir()
+    (manifests / "example.item").write_text(
+        __import__("json").dumps({
+            "DisplayName": "Example Epic Game",
+            "InstallLocation": str(install),
+            "bIsIncomplete": False,
+        }),
+        encoding="utf-8",
+    )
+
+    games = discover_epic_games([manifests])
+
+    assert len(games) == 1
+    assert games[0].name == "Example Epic Game"
+    assert Path(games[0].install_dir) == install.resolve()
+    assert games[0].source == "Epic Games"
+
+
+def test_ignores_incomplete_and_missing_epic_installations(tmp_path: Path):
+    manifests = tmp_path / "Manifests"
+    manifests.mkdir()
+    (manifests / "incomplete.item").write_text(
+        '{"DisplayName":"Incomplete","InstallLocation":"' + str(tmp_path) + '","bIsIncomplete":true}',
+        encoding="utf-8",
+    )
+    (manifests / "missing.item").write_text(
+        '{"DisplayName":"Missing","InstallLocation":"' + str(tmp_path / "missing") + '"}',
+        encoding="utf-8",
+    )
+
+    assert discover_epic_games([manifests]) == []
