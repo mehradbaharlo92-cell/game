@@ -213,3 +213,82 @@ def test_game_details_reset_when_search_has_no_results(monkeypatch, tmp_path):
     assert not window.copy_game_path_button.isEnabled()
     window.close()
     app.processEvents()
+
+
+def wait_for_condition(predicate, app, timeout_ms=3000):
+    """Wait for a worker-thread condition while keeping Qt events flowing."""
+    from PySide6.QtCore import QEventLoop, QTimer
+
+    if predicate():
+        return
+    loop = QEventLoop()
+    poll = QTimer()
+    poll.setInterval(10)
+    poll.timeout.connect(lambda: loop.quit() if predicate() else None)
+    timeout = QTimer()
+    timeout.setSingleShot(True)
+    timeout.timeout.connect(loop.quit)
+    poll.start()
+    timeout.start(timeout_ms)
+    loop.exec()
+    poll.stop()
+    timeout.stop()
+    app.processEvents()
+    assert predicate(), "Timed out waiting for the expected condition"
+
+
+def test_repeated_game_scan_requests_do_not_start_overlapping_workers(monkeypatch):
+    import threading
+
+    entered = threading.Event()
+    release = threading.Event()
+    calls = []
+
+    def slow_discovery():
+        calls.append("scan")
+        entered.set()
+        if not release.wait(5):
+            raise RuntimeError("test scan release timed out")
+        return []
+
+    monkeypatch.setattr("framesense.main.discover_installed_games", slow_discovery)
+    app = QApplication.instance() or QApplication([])
+    window = MainWindow()
+    try:
+        wait_for_condition(entered.is_set, app)
+        active_thread = window._game_scan_thread
+
+        window.refresh_games()
+        window.refresh_games()
+        window.refresh_games()
+
+        assert window._game_scan_thread is active_thread
+        assert not window.scan_games_button.isEnabled()
+        assert len(calls) == 1
+    finally:
+        release.set()
+        wait_for_game_scan(window, app)
+        window.close()
+        app.processEvents()
+
+    assert len(calls) == 1
+    assert window._game_scan_thread is None
+
+
+def test_game_scan_worker_failure_restores_dashboard_controls(monkeypatch):
+    def failed_discovery():
+        raise RuntimeError("simulated discovery failure")
+
+    monkeypatch.setattr("framesense.main.discover_installed_games", failed_discovery)
+    app = QApplication.instance() or QApplication([])
+    window = MainWindow()
+    wait_for_game_scan(window, app)
+
+    assert "Library scan unavailable: simulated discovery failure" == window.games_count.text()
+    assert window.scan_games_button.isEnabled()
+    assert window.scan_games_button.text() == "Rescan"
+    assert window.games_list.count() == 0
+    assert window._game_scan_thread is None
+
+    window.close()
+    app.processEvents()
