@@ -2,12 +2,12 @@
 
 A Windows-first desktop dashboard for understanding gaming-system performance.
 
-## Version 0.1 — Foundation
+## Version 0.2 — Dashboard
 
 - Live CPU and memory monitoring.
 - Optional NVIDIA GPU telemetry through NVML.
 - CPU temperature when the platform exposes sensor readings.
-- A clean dark dashboard with a rolling performance chart.
+- Interactive dark dashboard with Overview, Performance, Hardware, Games, and Settings pages.\n- Live CPU and memory history charts and hardware sensor details.\n- Clear status labels for features not yet connected.
 - Clear capability states for telemetry that is not yet connected.
 
 ## Important scope notes
@@ -25,7 +25,7 @@ python -m framesense.main
 
 Python 3.11+ is recommended. NVIDIA telemetry is optional; install the NVIDIA driver with NVML support for GPU readings.
 
-## Project structure
+Install development checks with `pip install -e ".[dev]"` and run `pytest -q`.\n\n## Project structure
 
 - `src/framesense/main.py` — desktop interface and application entry point
 - `src/framesense/monitoring.py` — isolated system telemetry collection
