@@ -10,7 +10,7 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import (
     QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel, QMainWindow,
-    QProgressBar, QPushButton, QListWidget, QListWidgetItem, QStackedWidget, QVBoxLayout, QWidget,
+    QProgressBar, QPushButton, QLineEdit, QListWidget, QListWidgetItem, QStackedWidget, QVBoxLayout, QWidget,
 )
 
 from framesense.monitoring import SystemMonitor, SystemSnapshot
@@ -264,6 +264,12 @@ class MainWindow(QMainWindow):
         games_layout.setContentsMargins(4, 2, 4, 2)
         self._add_page_header(games_layout, "Game library",
             "Installed titles detected from supported game launchers.", "GAME LIBRARY")
+        self.games_search = QLineEdit()
+        self.games_search.setObjectName("gamesSearch")
+        self.games_search.setPlaceholderText("Search your library…")
+        self.games_search.setClearButtonEnabled(True)
+        self.games_search.textChanged.connect(self._render_games)
+        games_layout.addWidget(self.games_search)
         games_toolbar = QHBoxLayout()
         self.games_count = QLabel("Game libraries not scanned")
         self.games_count.setObjectName("muted")
@@ -377,34 +383,55 @@ class MainWindow(QMainWindow):
         self.scan_games_button.setEnabled(False)
         self.scan_games_button.setText("Scanning…")
         try:
-            games = discover_installed_games()
-            running_paths = detect_running_games(games)
-            running_count = 0
-            self.games_list.clear()
-            for game in games:
-                is_running = str(Path(game.install_dir).resolve()).casefold() in running_paths
-                running_count += int(is_running)
-                state = "● RUNNING" if is_running else "INSTALLED"
-                item = QListWidgetItem(f"{game.name}\\n{game.source}  •  {state}")
-                item.setToolTip(f"Install location\\n{game.install_dir}")
-                item.setStatusTip(game.install_dir)
-                item.setData(Qt.ItemDataRole.UserRole, game.install_dir)
-                self.games_list.addItem(item)
-            if not games:
-                empty = QListWidgetItem("No supported games detected\nInstall a game through Steam or Epic Games, then rescan.")
-                empty.setFlags(Qt.ItemFlag.NoItemFlags)
-                self.games_list.addItem(empty)
-            count = len(games)
-            self.games_count.setText(
-                f"{count} installed game" + ("" if count == 1 else "s")
-                + f"  •  {running_count} running"
-                if count else "No games found in supported launchers"
-            )
+            self._games = discover_installed_games()
+            self._running_game_paths = detect_running_games(self._games)
+            self._render_games()
         except Exception as exc:
             self.games_count.setText(f"Library scan unavailable: {str(exc)[:100]}")
+            self.games_list.clear()
         finally:
             self.scan_games_button.setText("Rescan")
             self.scan_games_button.setEnabled(True)
+
+    def _render_games(self, query: str = "") -> None:
+        games = getattr(self, "_games", [])
+        running_paths = getattr(self, "_running_game_paths", set())
+        normalized_query = query.strip().casefold()
+        visible_games = [
+            game for game in games
+            if not normalized_query or normalized_query in game.name.casefold()
+            or normalized_query in game.source.casefold()
+            or normalized_query in game.install_dir.casefold()
+        ]
+        running_count = sum(
+            str(Path(game.install_dir).resolve()).casefold() in running_paths
+            for game in games
+        )
+        self.games_list.clear()
+        for game in visible_games:
+            is_running = str(Path(game.install_dir).resolve()).casefold() in running_paths
+            state = "● RUNNING" if is_running else "INSTALLED"
+            item = QListWidgetItem(f"{game.name}\\n{game.source}  •  {state}")
+            item.setToolTip(f"Install location\\n{game.install_dir}")
+            item.setStatusTip(game.install_dir)
+            item.setData(Qt.ItemDataRole.UserRole, game.install_dir)
+            self.games_list.addItem(item)
+        if not visible_games:
+            if games:
+                empty_text = "No games match your search\\nTry another title, launcher, or install path."
+            else:
+                empty_text = "No supported games detected\\nInstall a game through Steam or Epic Games, then rescan."
+            empty = QListWidgetItem(empty_text)
+            empty.setFlags(Qt.ItemFlag.NoItemFlags)
+            self.games_list.addItem(empty)
+        total = len(games)
+        shown = len(visible_games)
+        if total:
+            self.games_count.setText(
+                f"{total} installed  •  {running_count} running  •  showing {shown}"
+            )
+        else:
+            self.games_count.setText("No games found in supported launchers")
 
     def show_page(self, index: int) -> None:
         self.pages.setCurrentIndex(index)
@@ -515,6 +542,8 @@ def apply_theme(app: QApplication) -> None:
         QPushButton#navActive {{ color: {ACCENT}; background: {PANEL_ALT}; border: 1px solid {BORDER}; text-align: left; padding: 10px; font-size: 13px; font-weight: 700; border-radius: 8px; }}
         QLabel#infoPanel, QListWidget#infoPanel {{ color: {TEXT}; background: {PANEL}; border: 1px solid {BORDER}; border-radius: 14px; padding: 14px; font-size: 13px; }}
         QListWidget#infoPanel {{ outline: 0; }}
+        QLineEdit#gamesSearch {{ color: {TEXT}; background: {PANEL}; border: 1px solid {BORDER}; border-radius: 10px; padding: 11px 14px; selection-background-color: {ACCENT}; }}
+        QLineEdit#gamesSearch:focus {{ border-color: {ACCENT}; }}
         QListWidget#infoPanel::item {{ padding: 10px 8px; border-bottom: 1px solid {BORDER}; }}
         QListWidget#infoPanel::item:selected {{ color: {ACCENT}; background: {PANEL_ALT}; }}
         QLabel#status {{ color: {GREEN}; font-size: 10px; font-weight: 700; }}

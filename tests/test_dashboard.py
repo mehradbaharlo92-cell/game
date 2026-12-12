@@ -84,3 +84,67 @@ def test_gpu_chart_legend_tracks_available_history():
     chart.add_sample(30.0, 40.0)
     assert not chart.gpu_legend.isHidden()
     assert list(chart.gpu) == [None, 68.0, None]
+
+
+def test_game_library_search_filters_title_launcher_and_path(monkeypatch, tmp_path):
+    from framesense.games import GameEntry
+
+    install_a = tmp_path / "AlphaGame"
+    install_b = tmp_path / "BetaGame"
+    install_a.mkdir()
+    install_b.mkdir()
+    games = [
+        GameEntry("Alpha Quest", str(install_a), "Steam"),
+        GameEntry("Beta Arena", str(install_b), "Epic Games"),
+    ]
+    monkeypatch.setattr("framesense.main.discover_installed_games", lambda: games)
+    monkeypatch.setattr("framesense.main.detect_running_games", lambda entries: {
+        str(install_a.resolve()).casefold()
+    })
+    app = QApplication.instance() or QApplication([])
+    window = MainWindow()
+
+    assert window.games_list.count() == 2
+    assert "2 installed" in window.games_count.text()
+    assert "1 running" in window.games_count.text()
+
+    window.games_search.setText("beta")
+    assert window.games_list.count() == 1
+    assert "Beta Arena" in window.games_list.item(0).text()
+    assert "showing 1" in window.games_count.text()
+
+    window.games_search.setText("epic")
+    assert window.games_list.count() == 1
+    assert "Beta Arena" in window.games_list.item(0).text()
+
+    window.games_search.setText(str(install_a))
+    assert window.games_list.count() == 1
+    assert "Alpha Quest" in window.games_list.item(0).text()
+
+    window.games_search.setText("not found")
+    assert window.games_list.count() == 1
+    assert "No games match your search" in window.games_list.item(0).text()
+
+    window.close()
+    app.processEvents()
+
+
+def test_game_library_search_survives_rescan(monkeypatch, tmp_path):
+    from framesense.games import GameEntry
+
+    install = tmp_path / "SearchableGame"
+    install.mkdir()
+    game = GameEntry("Searchable Game", str(install), "Steam")
+    monkeypatch.setattr("framesense.main.discover_installed_games", lambda: [game])
+    monkeypatch.setattr("framesense.main.detect_running_games", lambda entries: set())
+    app = QApplication.instance() or QApplication([])
+    window = MainWindow()
+    window.games_search.setText("searchable")
+    window.refresh_games()
+
+    assert window.games_search.text() == "searchable"
+    assert window.games_list.count() == 1
+    assert "Searchable Game" in window.games_list.item(0).text()
+
+    window.close()
+    app.processEvents()
