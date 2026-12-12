@@ -23,6 +23,7 @@ def test_dashboard_pages_navigate_and_refresh():
     window.refresh()
     assert window.hardware_details.text()
     assert window.performance_summary.text()
+    assert "LAST UPDATE" in window.statusBar().currentMessage()
 
     window.close()
     app.processEvents()
