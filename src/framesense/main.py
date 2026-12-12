@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (
 
 from framesense.monitoring import SystemMonitor, SystemSnapshot
 from framesense.games import discover_installed_games
-from framesense.hardware import collect_hardware_info
+from framesense.hardware import collect_graphics_adapters, collect_hardware_info
 
 
 BG = "#090d16"
@@ -307,10 +307,15 @@ class MainWindow(QMainWindow):
     def refresh_hardware_inventory(self) -> None:
         try:
             info = collect_hardware_info()
+            adapters = collect_graphics_adapters()
             physical = str(info.physical_cores) if info.physical_cores is not None else "Unavailable"
+            graphics = "\n".join(
+                f"{adapter.vendor}  •  {adapter.name}" for adapter in adapters
+            ) or "No adapters detected through Windows device inventory"
             self.hardware_inventory.setText(
                 f"PROCESSOR\n{info.processor}\n\n"
                 f"CPU CORES\n{physical} physical / {info.logical_cores} logical\n\n"
+                f"GRAPHICS ADAPTERS\n{graphics}\n\n"
                 f"OPERATING SYSTEM\n{info.operating_system}\n\n"
                 f"ARCHITECTURE\n{info.architecture}\n\n"
                 f"INSTALLED MEMORY\n{info.total_memory_gb:.2f} GB"
