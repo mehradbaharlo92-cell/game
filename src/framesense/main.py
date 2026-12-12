@@ -161,7 +161,7 @@ class MainWindow(QMainWindow):
         status = QLabel("●  MONITORING ACTIVE")
         status.setObjectName("status")
         side.addWidget(status)
-        version = QLabel("BUILD 0.3.0  •  READ ONLY")
+        version = QLabel("BUILD 0.4.0  •  READ ONLY")
         version.setObjectName("tiny")
         side.addWidget(version)
 
@@ -237,7 +237,7 @@ class MainWindow(QMainWindow):
         games_toolbar = QHBoxLayout()
         self.games_count = QLabel("Game libraries not scanned")
         self.games_count.setObjectName("muted")
-        self.scan_games_button = QPushButton("Scan Steam library")
+        self.scan_games_button = QPushButton("Scan game libraries")
         self.scan_games_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.scan_games_button.clicked.connect(self.refresh_games)
         games_toolbar.addWidget(self.games_count)
