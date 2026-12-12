@@ -12,6 +12,7 @@ def test_dashboard_pages_navigate_and_refresh():
     window = MainWindow()
 
     assert window.pages.count() == 5
+    assert len(window.nav_buttons) == 5
     window.show_page(2)
     assert window.pages.currentIndex() == 2
     window.show_page(3)
