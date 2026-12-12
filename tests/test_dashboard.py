@@ -1,4 +1,5 @@
 import os
+from types import SimpleNamespace
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -7,11 +8,17 @@ from PySide6.QtWidgets import QApplication, QLabel
 from framesense.main import MainWindow
 
 
-def test_dashboard_pages_navigate_and_refresh():
+def test_dashboard_pages_navigate_and_refresh(monkeypatch):
+    monkeypatch.setattr(
+        "framesense.main.collect_graphics_adapters",
+        lambda: [SimpleNamespace(vendor="AMD", name="Test Radeon Adapter")],
+    )
     app = QApplication.instance() or QApplication([])
     window = MainWindow()
 
     assert window.pages.count() == 5
+    assert "Test Radeon Adapter" in window.hardware_inventory.text()
+    assert window.gpu_card.value.text() == "DETECTED"
     expected_badges = (
         "LIVE TELEMETRY",
         "LIVE TELEMETRY",
