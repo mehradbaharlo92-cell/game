@@ -21,17 +21,31 @@ jobs:
           python-version: "3.12"
           cache: pip
 
-      - name: Install application and packager
+      - name: Install application and test dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install .
-          python -m pip install "pyinstaller>=6,<7"
+          python -m pip install -e ".[dev]"
+
+      - name: Validate source before packaging
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          python -m compileall -q src tests
+          python -m pytest -q
+
+      - name: Install packager
+        run: python -m pip install "pyinstaller>=6,<7"
 
       - name: Build portable application
         run: |
           pyinstaller --noconfirm --clean --windowed --name FrameSense --paths src --collect-all PySide6 --collect-all shiboken6 src/framesense/main.py
           if (-not (Test-Path "dist/FrameSense/FrameSense.exe")) { throw "Portable executable was not created." }
+          $app = Start-Process -FilePath "dist/FrameSense/FrameSense.exe" -PassThru
+          Start-Sleep -Seconds 8
+          if ($app.HasExited) { throw "Packaged application exited during startup smoke test (code $($app.ExitCode))." }
+          Stop-Process -Id $app.Id -Force
           Compress-Archive -Path "dist/FrameSense" -DestinationPath "dist/FrameSense-Portable-windows-x64.zip" -Force
+          if (-not (Test-Path "dist/FrameSense-Portable-windows-x64.zip")) { throw "Portable archive was not created." }
 
       - name: Install Inno Setup
         run: choco install innosetup --yes --no-progress
