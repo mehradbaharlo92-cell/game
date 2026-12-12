@@ -9,7 +9,7 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import (
     QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel, QMainWindow,
-    QProgressBar, QPushButton, QListWidget, QStackedWidget, QVBoxLayout, QWidget,
+    QProgressBar, QPushButton, QListWidget, QListWidgetItem, QStackedWidget, QVBoxLayout, QWidget,
 )
 
 from framesense.monitoring import SystemMonitor, SystemSnapshot
@@ -193,7 +193,7 @@ class MainWindow(QMainWindow):
         overview_layout.setContentsMargins(4, 2, 4, 2)
         overview_layout.setSpacing(16)
         self._add_page_header(overview_layout, "Performance overview",
-            "Live system telemetry, refreshed every second.")
+            "Live system telemetry, refreshed every second.", "LIVE TELEMETRY")
         cards = QGridLayout()
         cards.setHorizontalSpacing(14)
         cards.setVerticalSpacing(14)
@@ -219,7 +219,7 @@ class MainWindow(QMainWindow):
         performance_layout.setContentsMargins(4, 2, 4, 2)
         performance_layout.setSpacing(16)
         self._add_page_header(performance_layout, "Performance",
-            "A rolling view of processor and memory utilization.")
+            "A rolling view of processor and memory utilization.", "LIVE TELEMETRY")
         self.performance_chart = HistoryChart()
         performance_layout.addWidget(self._chart_panel(self.performance_chart, "Live utilization history"), 1)
         self.performance_summary = QLabel("Collecting the first samples…")
@@ -232,7 +232,7 @@ class MainWindow(QMainWindow):
         hardware_layout.setContentsMargins(4, 2, 4, 2)
         hardware_layout.setSpacing(14)
         self._add_page_header(hardware_layout, "Hardware sensors",
-            "Sensor readings are shown only when supported by your system.")
+            "Sensor readings are shown only when supported by your system.", "SENSOR INVENTORY")
         self.hardware_details = QLabel("Waiting for hardware telemetry…")
         self.hardware_details.setObjectName("infoPanel")
         self.hardware_details.setWordWrap(True)
@@ -250,7 +250,7 @@ class MainWindow(QMainWindow):
         games_layout = QVBoxLayout(games)
         games_layout.setContentsMargins(4, 2, 4, 2)
         self._add_page_header(games_layout, "Game library",
-            "Installed titles detected from supported game launchers.")
+            "Installed titles detected from supported game launchers.", "GAME LIBRARY")
         games_toolbar = QHBoxLayout()
         self.games_count = QLabel("Game libraries not scanned")
         self.games_count.setObjectName("muted")
@@ -271,7 +271,7 @@ class MainWindow(QMainWindow):
         settings_layout = QVBoxLayout(settings)
         settings_layout.setContentsMargins(4, 2, 4, 2)
         self._add_page_header(settings_layout, "Settings",
-            "Application status and current monitoring configuration.")
+            "Application status and current monitoring configuration.", "APP CONFIG")
         settings_panel = QLabel(
             "MONITORING INTERVAL     1 second\n\n"
             "DATA COLLECTION          Read-only\n\n"
@@ -292,7 +292,7 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(root)
 
     @staticmethod
-    def _add_page_header(layout: QVBoxLayout, title_text: str, subtitle_text: str) -> None:
+    def _add_page_header(layout: QVBoxLayout, title_text: str, subtitle_text: str, badge_text: str) -> None:
         header = QHBoxLayout()
         header.setSpacing(12)
         title_group = QVBoxLayout()
@@ -305,7 +305,7 @@ class MainWindow(QMainWindow):
         title_group.addWidget(subtitle)
         header.addLayout(title_group)
         header.addStretch(1)
-        badge = QLabel("●  LIVE SYSTEM")
+        badge = QLabel(f"●  {badge_text}")
         badge.setObjectName("liveBadge")
         badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
         header.addWidget(badge, 0, Qt.AlignmentFlag.AlignVCenter)
