@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -26,12 +27,18 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev]"
 
-      - name: Validate release version
+      - name: Resolve package version
         shell: pwsh
         run: |
-          $tagVersion = $env:GITHUB_REF_NAME.TrimStart('v')
           $projectVersion = python -c "from framesense._version import __version__; print(__version__)"
-          if ($tagVersion -ne $projectVersion) { throw "Release tag v$tagVersion does not match project version $projectVersion." }
+          if ($env:GITHUB_EVENT_NAME -eq "push") {
+            $tagVersion = $env:GITHUB_REF_NAME.TrimStart('v')
+            if ($tagVersion -ne $projectVersion) { throw "Release tag v$tagVersion does not match project version $projectVersion." }
+            $packageVersion = $tagVersion
+          } else {
+            $packageVersion = $projectVersion
+          }
+          "FRAMESENSE_VERSION=$packageVersion" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
       - name: Generate application icons
         run: |
@@ -69,12 +76,13 @@ jobs:
         run: |
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { throw "Inno Setup compiler was not found." }
-          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          $version = $env:FRAMESENSE_VERSION
           & $iscc "/DAppVersion=$version" "packaging/FrameSense.iss"
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed." }
           if (-not (Test-Path "dist/installer/FrameSense-Setup-$version.exe")) { throw "Installer output was not created." }
 
       - name: Publish GitHub release
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
