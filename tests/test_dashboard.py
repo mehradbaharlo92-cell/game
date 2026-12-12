@@ -64,3 +64,22 @@ def test_history_chart_accepts_optional_gpu_samples():
     assert list(chart.cpu) == [20.0, 25.0]
     assert list(chart.memory) == [40.0, 45.0]
     assert list(chart.gpu) == [None, 70.0]
+
+
+def test_gpu_chart_legend_tracks_available_history():
+    from framesense.main import HistoryChart, MainWindow
+
+    chart = HistoryChart()
+    MainWindow._chart_panel(chart, "Test chart")
+    assert chart.gpu_legend.isHidden()
+
+    chart.add_sample(20.0, 30.0)
+    assert chart.gpu_legend.isHidden()
+
+    chart.add_sample(25.0, 35.0, 68.0)
+    assert not chart.gpu_legend.isHidden()
+
+    # A missing latest reading must not erase the previously collected GPU history.
+    chart.add_sample(30.0, 40.0)
+    assert not chart.gpu_legend.isHidden()
+    assert list(chart.gpu) == [None, 68.0, None]

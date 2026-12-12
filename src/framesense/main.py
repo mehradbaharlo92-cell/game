@@ -85,6 +85,9 @@ class HistoryChart(QFrame):
         self.cpu.append(cpu)
         self.memory.append(memory)
         self.gpu.append(gpu)
+        legend = getattr(self, "gpu_legend", None)
+        if legend is not None:
+            legend.setVisible(any(value is not None for value in self.gpu))
         self.update()
 
     def paintEvent(self, event) -> None:
@@ -98,8 +101,8 @@ class HistoryChart(QFrame):
             painter.drawLine(int(rect.left()), int(y), int(rect.right()), int(y))
         self._draw_line(painter, rect, self.cpu, ACCENT)
         self._draw_line(painter, rect, self.memory, BLUE)
-        gpu_values = [value for value in self.gpu]
-        if gpu_values and gpu_values[-1] is not None:
+        gpu_values = list(self.gpu)
+        if any(value is not None for value in gpu_values):
             self._draw_line(painter, rect, gpu_values, GREEN)
         painter.end()
 
@@ -228,7 +231,7 @@ class MainWindow(QMainWindow):
         performance_layout.setContentsMargins(4, 2, 4, 2)
         performance_layout.setSpacing(16)
         self._add_page_header(performance_layout, "Performance",
-            "A rolling view of processor and memory utilization.", "LIVE TELEMETRY")
+            "Live CPU, memory, and available GPU utilization history.", "LIVE TELEMETRY")
         self.performance_chart = HistoryChart()
         performance_layout.addWidget(self._chart_panel(self.performance_chart, "Live utilization history"), 1)
         self.performance_summary = QLabel("Collecting the first samples…")
@@ -335,6 +338,8 @@ class MainWindow(QMainWindow):
         memory_key.setObjectName("legendMemory")
         gpu_key = QLabel("● GPU")
         gpu_key.setObjectName("legendGpu")
+        gpu_key.setVisible(False)
+        chart.gpu_legend = gpu_key
         legend.addWidget(cpu_key)
         legend.addWidget(memory_key)
         legend.addWidget(gpu_key)
