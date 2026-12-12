@@ -118,6 +118,7 @@ class MainWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
         self.monitor = SystemMonitor()
+        self.graphics_adapters = []
         self.setWindowTitle("FrameSense")
         self.resize(1240, 820)
         self.setMinimumSize(980, 680)
@@ -338,6 +339,7 @@ class MainWindow(QMainWindow):
         try:
             info = collect_hardware_info()
             adapters = collect_graphics_adapters()
+            self.graphics_adapters = adapters
             physical = str(info.physical_cores) if info.physical_cores is not None else "Unavailable"
             graphics = "\n".join(
                 f"{adapter.vendor}  •  {adapter.name}" for adapter in adapters
@@ -351,6 +353,7 @@ class MainWindow(QMainWindow):
                 f"INSTALLED MEMORY\n{info.total_memory_gb:.2f} GB"
             )
         except Exception as exc:
+            self.graphics_adapters = []
             self.hardware_inventory.setText(f"Hardware inventory unavailable: {str(exc)[:140]}")
 
     def refresh_games(self) -> None:
@@ -406,8 +409,19 @@ class MainWindow(QMainWindow):
         )
 
         if snapshot.gpu_percent is None:
-            self.gpu_card.update_metric("N/A", (snapshot.gpu_error or "GPU telemetry provider unavailable")[:64])
-            self.gpu_note.setText("GPU telemetry unavailable — CPU and memory monitoring remain active.")
+            adapter_names = ", ".join(adapter.name for adapter in self.graphics_adapters)
+            if adapter_names:
+                self.gpu_card.update_metric("DETECTED", adapter_names[:64])
+                self.gpu_note.setText(
+                    "Graphics hardware detected; live utilization requires a supported vendor telemetry provider."
+                )
+            else:
+                self.gpu_card.update_metric(
+                    "N/A", (snapshot.gpu_error or "GPU telemetry provider unavailable")[:64]
+                )
+                self.gpu_note.setText(
+                    "GPU telemetry unavailable — CPU and memory monitoring remain active."
+                )
         else:
             self.gpu_card.update_metric(
                 f"{snapshot.gpu_percent:.0f}%",
