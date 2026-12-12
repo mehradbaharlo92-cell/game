@@ -292,3 +292,33 @@ def test_game_scan_worker_failure_restores_dashboard_controls(monkeypatch):
 
     window.close()
     app.processEvents()
+
+
+
+def test_close_waits_for_active_game_scan(monkeypatch):
+    import threading
+
+    entered = threading.Event()
+    release = threading.Event()
+
+    def slow_discovery():
+        entered.set()
+        if not release.wait(5):
+            raise RuntimeError("test scan release timed out")
+        return []
+
+    monkeypatch.setattr("framesense.main.discover_installed_games", slow_discovery)
+    app = QApplication.instance() or QApplication([])
+    window = MainWindow()
+    wait_for_condition(entered.is_set, app)
+    worker = window._game_scan_thread
+    release_timer = threading.Timer(0.1, release.set)
+    release_timer.start()
+
+    try:
+        window.close()
+        assert not worker.isRunning()
+    finally:
+        release.set()
+        release_timer.join()
+        app.processEvents()

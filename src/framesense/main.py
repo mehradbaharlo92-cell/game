@@ -460,12 +460,6 @@ class MainWindow(QMainWindow):
         self.scan_games_button.setEnabled(True)
         self._game_scan_thread = None
 
-    def closeEvent(self, event) -> None:
-        thread = getattr(self, "_game_scan_thread", None)
-        if thread is not None and thread.isRunning():
-            thread.wait()
-        super().closeEvent(event)
-
     def _show_game_details(self, current, previous=None) -> None:
         if current is None:
             self.game_detail_name.setText("Select a game")
@@ -547,6 +541,9 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event) -> None:
         self.timer.stop()
+        thread = getattr(self, "_game_scan_thread", None)
+        if thread is not None and thread.isRunning():
+            thread.wait()
         self.monitor.close()
         super().closeEvent(event)
 
