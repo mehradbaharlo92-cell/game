@@ -300,6 +300,11 @@ class MainWindow(QMainWindow):
             button.style().unpolish(button)
             button.style().polish(button)
 
+    def closeEvent(self, event) -> None:
+        self.timer.stop()
+        self.monitor.close()
+        super().closeEvent(event)
+
     def refresh(self) -> None:
         snapshot: SystemSnapshot = self.monitor.snapshot()
         self.cpu_card.update_metric(
@@ -314,7 +319,7 @@ class MainWindow(QMainWindow):
         )
 
         if snapshot.gpu_percent is None:
-            self.gpu_card.update_metric("N/A", "NVIDIA telemetry unavailable")
+            self.gpu_card.update_metric("N/A", (snapshot.gpu_error or "GPU telemetry provider unavailable")[:64])
             self.gpu_note.setText("GPU telemetry unavailable — CPU and memory monitoring remain active.")
         else:
             self.gpu_card.update_metric(
