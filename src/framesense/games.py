@@ -18,7 +18,7 @@ class GameEntry:
 def _default_steam_roots() -> list[Path]:
     roots: list[Path] = []
     if os.name == "nt":
-        for key in ("LOCALAPPDATA", "PROGRAMFILES(X86)", "PROGRAMFILES"):
+        for key in ("PROGRAMFILES(X86)", "PROGRAMFILES", "LOCALAPPDATA"):
             value = os.environ.get(key)
             if value:
                 roots.append(Path(value) / "Steam")
@@ -36,7 +36,7 @@ def _library_paths(steam_root: Path) -> list[Path]:
     except OSError:
         return libraries
 
-    for match in re.finditer(r'"path"\\s*"([^"]+)"', text):
+    for match in re.finditer(r'"path"\s*"([^"]+)"', text):
         raw = match.group(1).replace("\\\\", "\\")
         path = Path(raw)
         if path not in libraries:
@@ -61,8 +61,8 @@ def discover_steam_games(steam_roots: Iterable[Path] | None = None) -> list[Game
                     data = manifest.read_text(encoding="utf-8", errors="replace")
                 except OSError:
                     continue
-                name_match = re.search(r'"name"\\s*"([^"]+)"', data)
-                dir_match = re.search(r'"installdir"\\s*"([^"]+)"', data)
+                name_match = re.search(r'"name"\s*"([^"]+)"', data)
+                dir_match = re.search(r'"installdir"\s*"([^"]+)"', data)
                 if not name_match or not dir_match:
                     continue
                 install_dir = (manifests / "common" / dir_match.group(1)).resolve()
