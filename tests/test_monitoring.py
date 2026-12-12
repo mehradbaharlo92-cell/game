@@ -44,7 +44,8 @@ def test_monitor_snapshot_is_available_without_nvidia(monkeypatch):
 
 
 def test_cpu_temperature_handles_unsupported_platform(monkeypatch):
-    monkeypatch.setattr(psutil, "sensors_temperatures", lambda: {})
+    # psutil does not expose sensors_temperatures() on every platform (notably Windows).
+    monkeypatch.setattr(psutil, "sensors_temperatures", lambda: {}, raising=False)
     assert SystemMonitor._cpu_temperature() is None
 
 
