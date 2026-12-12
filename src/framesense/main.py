@@ -8,7 +8,7 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QPainter, QPen
 from PySide6.QtWidgets import (
     QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel, QMainWindow,
-    QProgressBar, QSizePolicy, QVBoxLayout, QWidget,
+    QProgressBar, QVBoxLayout, QWidget,
 )
 
 from framesense.monitoring import SystemMonitor, SystemSnapshot
@@ -94,7 +94,7 @@ class HistoryChart(QFrame):
     def _draw_line(painter: QPainter, rect, values, color: str) -> None:
         if len(values) < 2:
             return
-        pen = QPen(color, 2)
+        pen = QPen(__import__("PySide6.QtGui", fromlist=["QColor"]).QColor(color), 2)
         painter.setPen(pen)
         points = list(values)
         width = rect.width()
@@ -110,7 +110,7 @@ class MainWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
         self.monitor = SystemMonitor()
-        self.setWindowTitle("Gaming Performance Optimizer")
+        self.setWindowTitle("FrameSense")
         self.resize(1240, 820)
         self.setMinimumSize(980, 680)
         self._build_ui()
@@ -160,7 +160,7 @@ class MainWindow(QMainWindow):
         heading = QVBoxLayout()
         title = QLabel("Performance overview")
         title.setObjectName("pageTitle")
-        subtitle = QLabel("Your system, at a glance. Live telemetry updates every second.")
+        subtitle = QLabel("Your gaming system, at a glance. Live telemetry updates every second.")
         subtitle.setObjectName("muted")
         heading.addWidget(title)
         heading.addWidget(subtitle)
@@ -280,7 +280,7 @@ def apply_theme(app: QApplication) -> None:
 
 def main() -> int:
     app = QApplication(sys.argv)
-    app.setApplicationName("Gaming Performance Optimizer")
+    app.setApplicationName("FrameSense")
     apply_theme(app)
     window = MainWindow()
     window.show()
