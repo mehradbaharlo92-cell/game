@@ -103,6 +103,9 @@ def discover_epic_games(manifest_dirs: Iterable[Path] | None = None) -> list[Gam
                 data = json.loads(manifest.read_text(encoding="utf-8"))
             except (OSError, UnicodeError, json.JSONDecodeError):
                 continue
+            # A valid JSON document is not necessarily a launcher manifest object.
+            if not isinstance(data, dict):
+                continue
             if data.get("bIsIncomplete", False):
                 continue
             name = data.get("DisplayName")

@@ -139,3 +139,14 @@ def test_running_game_detection_ignores_unrelated_and_inaccessible_processes(tmp
     ]
 
     assert detect_running_games([game], lambda attrs: processes) == set()
+
+
+
+def test_ignores_valid_json_that_is_not_an_epic_manifest_object(tmp_path: Path):
+    manifests = tmp_path / "Manifests"
+    manifests.mkdir()
+    (manifests / "array.item").write_text('["not", "a", "manifest"]', encoding="utf-8")
+    (manifests / "scalar.item").write_text('"not a manifest"', encoding="utf-8")
+    (manifests / "null.item").write_text("null", encoding="utf-8")
+
+    assert discover_epic_games([manifests]) == []
