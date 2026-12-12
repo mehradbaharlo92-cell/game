@@ -20,9 +20,7 @@ def test_snapshot_serializes_all_monitoring_fields():
         gpu_temperature_c=None,
         gpu_error="GPU telemetry unavailable",
     )
-
     data = snapshot.to_dict()
-
     assert data["cpu_percent"] == 12.5
     assert data["memory_percent"] == 40.0
     assert data["gpu_name"] is None
@@ -36,11 +34,9 @@ def test_monitor_snapshot_is_available_without_nvidia(monkeypatch):
         percent=37.5, total=16 * 1024**3, available=10 * 1024**3
     ))
     monkeypatch.setattr(psutil, "cpu_percent", lambda interval=None: 18.0)
-
     monitor = SystemMonitor()
     monitor._gpu_error = "NVML not installed"
     snapshot = monitor.snapshot()
-
     assert snapshot.cpu_percent == 18.0
     assert snapshot.memory_percent == 37.5
     assert snapshot.gpu_percent is None
@@ -66,9 +62,7 @@ def test_close_shuts_down_initialized_nvml():
     monitor = SystemMonitor.__new__(SystemMonitor)
     monitor._nvml = fake_nvml
     monitor._gpu_handle = object()
-
     monitor.close()
-
     assert calls == ["shutdown"]
     assert monitor._nvml is None
     assert monitor._gpu_handle is None
