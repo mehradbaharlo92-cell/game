@@ -309,11 +309,11 @@ class MainWindow(QMainWindow):
             info = collect_hardware_info()
             physical = str(info.physical_cores) if info.physical_cores is not None else "Unavailable"
             self.hardware_inventory.setText(
-                f"PROCESSOR\\n{info.processor}\\n\\n"
-                f"CPU CORES\\n{physical} physical / {info.logical_cores} logical\\n\\n"
-                f"OPERATING SYSTEM\\n{info.operating_system}\\n\\n"
-                f"ARCHITECTURE\\n{info.architecture}\\n\\n"
-                f"INSTALLED MEMORY\\n{info.total_memory_gb:.2f} GB"
+                f"PROCESSOR\n{info.processor}\n\n"
+                f"CPU CORES\n{physical} physical / {info.logical_cores} logical\n\n"
+                f"OPERATING SYSTEM\n{info.operating_system}\n\n"
+                f"ARCHITECTURE\n{info.architecture}\n\n"
+                f"INSTALLED MEMORY\n{info.total_memory_gb:.2f} GB"
             )
         except Exception as exc:
             self.hardware_inventory.setText(f"Hardware inventory unavailable: {str(exc)[:140]}")
