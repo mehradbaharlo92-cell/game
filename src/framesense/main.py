@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
 )
 
 from framesense.monitoring import SystemMonitor, SystemSnapshot
+from framesense._version import __version__
 from framesense.games import detect_running_games, discover_installed_games
 from framesense.hardware import collect_graphics_adapters, collect_hardware_info
 
@@ -215,7 +216,7 @@ class MainWindow(QMainWindow):
         privacy = QLabel("LOCAL MONITORING  •  NO CLOUD")
         privacy.setObjectName("tiny")
         side.addWidget(privacy)
-        version = QLabel("BUILD 0.5.0  •  READ ONLY")
+        version = QLabel("BUILD {__version__}  •  READ ONLY")
         version.setObjectName("tiny")
         side.addWidget(version)
 
