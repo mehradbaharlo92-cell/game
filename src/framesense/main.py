@@ -70,7 +70,7 @@ class HistoryChart(QFrame):
     def __init__(self) -> None:
         super().__init__()
         self.setMinimumHeight(230)
-        self.setObjectName("panel")
+        self.setObjectName("historyChart")
         self.cpu = deque(maxlen=60)
         self.memory = deque(maxlen=60)
 
@@ -276,14 +276,22 @@ class MainWindow(QMainWindow):
 
     @staticmethod
     def _add_page_header(layout: QVBoxLayout, title_text: str, subtitle_text: str) -> None:
-        header = QVBoxLayout()
-        header.setSpacing(5)
+        header = QHBoxLayout()
+        header.setSpacing(12)
+        title_group = QVBoxLayout()
+        title_group.setSpacing(5)
         title = QLabel(title_text)
         title.setObjectName("pageTitle")
         subtitle = QLabel(subtitle_text)
         subtitle.setObjectName("muted")
-        header.addWidget(title)
-        header.addWidget(subtitle)
+        title_group.addWidget(title)
+        title_group.addWidget(subtitle)
+        header.addLayout(title_group)
+        header.addStretch(1)
+        badge = QLabel("●  LIVE SYSTEM")
+        badge.setObjectName("liveBadge")
+        badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        header.addWidget(badge, 0, Qt.AlignmentFlag.AlignVCenter)
         layout.addLayout(header)
 
     @staticmethod
@@ -294,12 +302,17 @@ class MainWindow(QMainWindow):
         layout.setContentsMargins(18, 16, 18, 14)
         title = QLabel(title_text)
         title.setObjectName("sectionTitle")
-        legend = QLabel("● CPU     ● MEMORY")
-        legend.setObjectName("muted")
+        legend = QHBoxLayout()
+        cpu_key = QLabel("● CPU")
+        cpu_key.setObjectName("legendCpu")
+        memory_key = QLabel("● MEMORY")
+        memory_key.setObjectName("legendMemory")
+        legend.addWidget(cpu_key)
+        legend.addWidget(memory_key)
         row = QHBoxLayout()
         row.addWidget(title)
         row.addStretch(1)
-        row.addWidget(legend)
+        row.addLayout(legend)
         layout.addLayout(row)
         layout.addWidget(chart)
         return panel
@@ -432,6 +445,17 @@ def apply_theme(app: QApplication) -> None:
         QListWidget#infoPanel::item:selected {{ color: {ACCENT}; background: {PANEL_ALT}; }}
         QLabel#status {{ color: {GREEN}; font-size: 10px; font-weight: 700; }}
         QLabel#liveBadge {{ color: {ACCENT}; background: #102b35; border: 1px solid #1d5260; padding: 8px 12px; border-radius: 9px; font-size: 10px; font-weight: 800; }}
+        QLabel#legendCpu {{ color: {ACCENT}; font-size: 10px; font-weight: 700; }}
+        QLabel#legendMemory {{ color: {BLUE}; font-size: 10px; font-weight: 700; }}
+        QFrame#historyChart {{ background: transparent; border: 0; }}
+        QFrame#metricCard {{ background: qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 {PANEL}, stop:1 {PANEL_ALT}); }}
+        QFrame#metricCard:hover {{ border: 1px solid #3b536f; }}
+        QPushButton {{ color: {TEXT}; background: {PANEL_ALT}; border: 1px solid {BORDER}; border-radius: 9px; padding: 9px 14px; font-weight: 650; }}
+        QPushButton:hover {{ border-color: {ACCENT}; color: {ACCENT}; }}
+        QPushButton:disabled {{ color: {MUTED}; background: {PANEL}; }}
+        QScrollBar:vertical {{ background: {BG}; width: 9px; margin: 4px; }}
+        QScrollBar::handle:vertical {{ background: {BORDER}; min-height: 28px; border-radius: 4px; }}
+        QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0; }}
     """)
 
 
