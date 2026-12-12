@@ -82,7 +82,7 @@ class HistoryChart(QFrame):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         rect = self.rect().adjusted(22, 20, -22, -24)
-        painter.setPen(QPen(BORDER, 1))
+        painter.setPen(QPen(QColor(BORDER), 1))
         for fraction in (0.25, 0.5, 0.75, 1.0):
             y = rect.bottom() - rect.height() * fraction
             painter.drawLine(int(rect.left()), int(y), int(rect.right()), int(y))
@@ -227,9 +227,9 @@ class MainWindow(QMainWindow):
         self._add_page_header(games_layout, "Game library",
             "A place for installed games and per-game performance profiles.")
         games_panel = QLabel(
-            "GAME LIBRARY INTEGRATION\\n\\n"
-            "This module is planned for a future milestone.\\n"
-            "No games are scanned or modified in this build.\\n\\n"
+            "GAME LIBRARY INTEGRATION\n\n"
+            "This module is planned for a future milestone.\n"
+            "No games are scanned or modified in this build.\n\n"
             "Planned: detect installed games, organize the library, "
             "and connect supported FPS / frame-time capture."
         )
@@ -245,11 +245,11 @@ class MainWindow(QMainWindow):
         self._add_page_header(settings_layout, "Settings",
             "Application status and current monitoring configuration.")
         settings_panel = QLabel(
-            "MONITORING INTERVAL     1 second\\n\\n"
-            "DATA COLLECTION          Read-only\\n\\n"
-            "WINDOWS CHANGES          Disabled\\n\\n"
-            "OVERCLOCKING              Not supported\\n\\n"
-            "FPS PROVIDER              Not connected\\n\\n"
+            "MONITORING INTERVAL     1 second\n\n"
+            "DATA COLLECTION          Read-only\n\n"
+            "WINDOWS CHANGES          Disabled\n\n"
+            "OVERCLOCKING              Not supported\n\n"
+            "FPS PROVIDER              Not connected\n\n"
             "FrameSense will ask for confirmation before any future action "
             "that changes system settings."
         )
@@ -346,12 +346,12 @@ class MainWindow(QMainWindow):
             gpu_memory = f"{snapshot.gpu_memory_used_mb:.0f} / {snapshot.gpu_memory_total_mb:.0f} MB"
         gpu_util = "Unavailable" if snapshot.gpu_percent is None else f"{snapshot.gpu_percent:.1f}%"
         self.hardware_details.setText(
-            f"PROCESSOR UTILIZATION     {snapshot.cpu_percent:.1f}%\\n\\n"
-            f"PROCESSOR TEMPERATURE     {cpu_temp}\\n\\n"
-            f"MEMORY                     {snapshot.memory_used_gb:.2f} / {snapshot.memory_total_gb:.2f} GB\\n\\n"
-            f"GRAPHICS ADAPTER           {snapshot.gpu_name or 'Not detected through NVML'}\\n\\n"
-            f"GPU UTILIZATION            {gpu_util}\\n\\n"
-            f"GPU TEMPERATURE            {gpu_temp}\\n\\n"
+            f"PROCESSOR UTILIZATION     {snapshot.cpu_percent:.1f}%\n\n"
+            f"PROCESSOR TEMPERATURE     {cpu_temp}\n\n"
+            f"MEMORY                     {snapshot.memory_used_gb:.2f} / {snapshot.memory_total_gb:.2f} GB\n\n"
+            f"GRAPHICS ADAPTER           {snapshot.gpu_name or 'Not detected through NVML'}\n\n"
+            f"GPU UTILIZATION            {gpu_util}\n\n"
+            f"GPU TEMPERATURE            {gpu_temp}\n\n"
             f"GPU MEMORY                 {gpu_memory}"
         )
 
