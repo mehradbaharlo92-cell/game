@@ -148,3 +148,39 @@ def test_game_library_search_survives_rescan(monkeypatch, tmp_path):
 
     window.close()
     app.processEvents()
+
+
+def test_game_selection_populates_details_and_copy_action(monkeypatch, tmp_path):
+    from framesense.games import GameEntry
+    install = tmp_path / "SelectedGame"
+    install.mkdir()
+    game = GameEntry("Selected Adventure", str(install), "Steam")
+    monkeypatch.setattr("framesense.main.discover_installed_games", lambda: [game])
+    monkeypatch.setattr("framesense.main.detect_running_games", lambda entries: {str(install.resolve()).casefold()})
+    app = QApplication.instance() or QApplication([])
+    window = MainWindow()
+    assert window.game_detail_name.text() == "Selected Adventure"
+    assert "RUNNING NOW" in window.game_detail_status.text()
+    assert "Steam" in window.game_detail_source.text()
+    assert str(install.resolve()) in window.game_detail_path.text()
+    assert window.copy_game_path_button.isEnabled()
+    window._copy_selected_game_path()
+    assert app.clipboard().text() == str(install.resolve())
+    window.close()
+    app.processEvents()
+
+
+def test_game_details_reset_when_search_has_no_results(monkeypatch, tmp_path):
+    from framesense.games import GameEntry
+    install = tmp_path / "AvailableGame"
+    install.mkdir()
+    game = GameEntry("Available Game", str(install), "Epic Games")
+    monkeypatch.setattr("framesense.main.discover_installed_games", lambda: [game])
+    monkeypatch.setattr("framesense.main.detect_running_games", lambda entries: set())
+    app = QApplication.instance() or QApplication([])
+    window = MainWindow()
+    window.games_search.setText("missing")
+    assert window.game_detail_name.text() == "Select a game"
+    assert not window.copy_game_path_button.isEnabled()
+    window.close()
+    app.processEvents()

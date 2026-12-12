@@ -280,9 +280,44 @@ class MainWindow(QMainWindow):
         games_toolbar.addStretch(1)
         games_toolbar.addWidget(self.scan_games_button)
         games_layout.addLayout(games_toolbar)
+        library_content = QHBoxLayout()
+        library_content.setSpacing(14)
         self.games_list = QListWidget()
         self.games_list.setObjectName("infoPanel")
-        games_layout.addWidget(self.games_list, 1)
+        self.games_list.currentItemChanged.connect(self._show_game_details)
+        library_content.addWidget(self.games_list, 3)
+        details_panel = QFrame()
+        details_panel.setObjectName("panel")
+        details_panel.setMinimumWidth(250)
+        details_layout = QVBoxLayout(details_panel)
+        details_layout.setContentsMargins(18, 18, 18, 18)
+        details_layout.setSpacing(10)
+        details_heading = QLabel("GAME DETAILS")
+        details_heading.setObjectName("eyebrow")
+        self.game_detail_name = QLabel("Select a game")
+        self.game_detail_name.setObjectName("sectionTitle")
+        self.game_detail_name.setWordWrap(True)
+        self.game_detail_status = QLabel("Choose a title from your library.")
+        self.game_detail_status.setObjectName("muted")
+        self.game_detail_source = QLabel("LAUNCHER\\n—")
+        self.game_detail_source.setObjectName("detailValue")
+        self.game_detail_path = QLabel("INSTALL LOCATION\\n—")
+        self.game_detail_path.setObjectName("detailPath")
+        self.game_detail_path.setWordWrap(True)
+        self.game_detail_path.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self.copy_game_path_button = QPushButton("Copy install path")
+        self.copy_game_path_button.setEnabled(False)
+        self.copy_game_path_button.clicked.connect(self._copy_selected_game_path)
+        details_layout.addWidget(details_heading)
+        details_layout.addSpacing(8)
+        details_layout.addWidget(self.game_detail_name)
+        details_layout.addWidget(self.game_detail_status)
+        details_layout.addSpacing(12)
+        details_layout.addWidget(self.game_detail_source)
+        details_layout.addWidget(self.game_detail_path, 1)
+        details_layout.addWidget(self.copy_game_path_button)
+        library_content.addWidget(details_panel, 2)
+        games_layout.addLayout(library_content, 1)
         self.pages.addWidget(games)
         self.refresh_games()
 
@@ -393,6 +428,34 @@ class MainWindow(QMainWindow):
             self.scan_games_button.setText("Rescan")
             self.scan_games_button.setEnabled(True)
 
+    def _show_game_details(self, current, previous=None) -> None:
+        if current is None:
+            self.game_detail_name.setText("Select a game")
+            self.game_detail_status.setText("Choose a title from your library.")
+            self.game_detail_source.setText("LAUNCHER\\n—")
+            self.game_detail_path.setText("INSTALL LOCATION\\n—")
+            self.copy_game_path_button.setEnabled(False)
+            return
+        install_path = current.data(Qt.ItemDataRole.UserRole)
+        game = next((entry for entry in getattr(self, "_games", []) if entry.install_dir == install_path), None)
+        if game is None:
+            return
+        is_running = str(Path(game.install_dir).resolve()).casefold() in getattr(self, "_running_game_paths", set())
+        self.game_detail_name.setText(game.name)
+        self.game_detail_status.setText("● RUNNING NOW" if is_running else "● INSTALLED")
+        self.game_detail_source.setText(f"LAUNCHER\\n{game.source}")
+        self.game_detail_path.setText(f"INSTALL LOCATION\\n{game.install_dir}")
+        self.copy_game_path_button.setEnabled(True)
+
+    def _copy_selected_game_path(self) -> None:
+        current = self.games_list.currentItem()
+        if current is None:
+            return
+        install_path = current.data(Qt.ItemDataRole.UserRole)
+        if install_path:
+            QApplication.clipboard().setText(install_path)
+            self.statusBar().showMessage("INSTALL PATH COPIED", 3000)
+
     def _render_games(self, query: str = "") -> None:
         games = getattr(self, "_games", [])
         running_paths = getattr(self, "_running_game_paths", set())
@@ -416,6 +479,10 @@ class MainWindow(QMainWindow):
             item.setStatusTip(game.install_dir)
             item.setData(Qt.ItemDataRole.UserRole, game.install_dir)
             self.games_list.addItem(item)
+        if visible_games:
+            self.games_list.setCurrentRow(0)
+        else:
+            self._show_game_details(None)
         if not visible_games:
             if games:
                 empty_text = "No games match your search\\nTry another title, launcher, or install path."
@@ -551,6 +618,8 @@ def apply_theme(app: QApplication) -> None:
         QLabel#legendCpu {{ color: {ACCENT}; font-size: 10px; font-weight: 700; }}
         QLabel#legendMemory {{ color: {BLUE}; font-size: 10px; font-weight: 700; }}
         QLabel#legendGpu {{ color: {GREEN}; font-size: 10px; font-weight: 700; }}
+        QLabel#detailValue {{ color: {TEXT}; font-size: 13px; font-weight: 700; }}
+        QLabel#detailPath {{ color: {MUTED}; font-size: 11px; }}
         QFrame#historyChart {{ background: transparent; border: 0; }}
         QFrame#metricCard {{ background: qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 {PANEL}, stop:1 {PANEL_ALT}); }}
         QFrame#metricCard:hover {{ border: 1px solid #3b536f; }}
