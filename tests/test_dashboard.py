@@ -70,7 +70,8 @@ def test_gpu_chart_legend_tracks_available_history():
     from framesense.main import HistoryChart, MainWindow
 
     chart = HistoryChart()
-    MainWindow._chart_panel(chart, "Test chart")
+    panel = MainWindow._chart_panel(chart, "Test chart")
+    assert panel is not None
     assert chart.gpu_legend.isHidden()
 
     chart.add_sample(20.0, 30.0)
