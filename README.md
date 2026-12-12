@@ -1,4 +1,4 @@
-# Gaming Performance Optimizer
+# FrameSense
 
 A Windows-first desktop dashboard for understanding gaming-system performance.
 
