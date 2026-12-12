@@ -2,12 +2,13 @@
 
 A Windows-first desktop dashboard for understanding gaming-system performance.
 
-## Version 0.2 — Dashboard
+## Version 0.3 — Game library
 
 - Live CPU and memory monitoring.
 - Optional NVIDIA GPU telemetry through NVML.
 - CPU temperature when the platform exposes sensor readings.
-- Interactive dark dashboard with Overview, Performance, Hardware, Games, and Settings pages.\n- Live CPU and memory history charts and hardware sensor details.\n- Clear status labels for features not yet connected.
+- Interactive dark dashboard with Overview, Performance, Hardware, Games, and Settings pages.\n- Live CPU and memory history charts and hardware sensor details.\n- Read-only discovery of installed Steam games, including additional Steam libraries.
+- Manual rescan of the Steam library from the Games page.
 - Clear capability states for telemetry that is not yet connected.
 
 ## Important scope notes
@@ -29,6 +30,7 @@ Install development checks with `pip install -e ".[dev]"` and run `pytest -q`.\n
 
 - `src/framesense/main.py` — desktop interface and application entry point
 - `src/framesense/monitoring.py` — isolated system telemetry collection
+- `src/framesense/games.py` — read-only Steam game discovery
 - `requirements.txt` — runtime dependencies
 
 ## Safety
