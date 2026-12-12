@@ -128,6 +128,7 @@ def test_game_library_search_filters_title_launcher_and_path(monkeypatch, tmp_pa
     })
     app = QApplication.instance() or QApplication([])
     window = MainWindow()
+    wait_for_game_scan(window, app)
 
     assert window.games_list.count() == 2
     assert "2 installed" in window.games_count.text()
@@ -166,6 +167,7 @@ def test_game_library_search_survives_rescan(monkeypatch, tmp_path):
     window = MainWindow()
     window.games_search.setText("searchable")
     window.refresh_games()
+    wait_for_game_scan(window, app)
 
     assert window.games_search.text() == "searchable"
     assert window.games_list.count() == 1
@@ -184,6 +186,7 @@ def test_game_selection_populates_details_and_copy_action(monkeypatch, tmp_path)
     monkeypatch.setattr("framesense.main.detect_running_games", lambda entries: {str(install.resolve()).casefold()})
     app = QApplication.instance() or QApplication([])
     window = MainWindow()
+    wait_for_game_scan(window, app)
     assert window.game_detail_name.text() == "Selected Adventure"
     assert "RUNNING NOW" in window.game_detail_status.text()
     assert "Steam" in window.game_detail_source.text()
@@ -204,6 +207,7 @@ def test_game_details_reset_when_search_has_no_results(monkeypatch, tmp_path):
     monkeypatch.setattr("framesense.main.detect_running_games", lambda entries: set())
     app = QApplication.instance() or QApplication([])
     window = MainWindow()
+    wait_for_game_scan(window, app)
     window.games_search.setText("missing")
     assert window.game_detail_name.text() == "Select a game"
     assert not window.copy_game_path_button.isEnabled()
