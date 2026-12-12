@@ -216,7 +216,7 @@ class MainWindow(QMainWindow):
         privacy = QLabel("LOCAL MONITORING  •  NO CLOUD")
         privacy.setObjectName("tiny")
         side.addWidget(privacy)
-        version = QLabel("BUILD {__version__}  •  READ ONLY")
+        version = QLabel(f"BUILD {__version__}  •  READ ONLY")
         version.setObjectName("tiny")
         side.addWidget(version)
 
