@@ -94,3 +94,48 @@ def test_ignores_incomplete_and_missing_epic_installations(tmp_path: Path):
     )
 
     assert discover_epic_games([manifests]) == []
+
+
+def test_detects_running_game_by_executable_location(tmp_path, monkeypatch):
+    import psutil
+    from types import SimpleNamespace
+    from framesense.games import GameEntry, detect_running_games
+
+    install = tmp_path / "Sample Game"
+    install.mkdir()
+    executable = install / "bin" / "game.exe"
+    executable.parent.mkdir()
+    executable.touch()
+    game = GameEntry("Sample Game", str(install), "Steam")
+    monkeypatch.setattr(
+        psutil,
+        "process_iter",
+        lambda attrs: [SimpleNamespace(info={"exe": str(executable)})],
+    )
+
+    assert detect_running_games([game]) == {str(install.resolve()).casefold()}
+
+
+def test_running_game_detection_ignores_unrelated_and_inaccessible_processes(tmp_path):
+    import psutil
+    from types import SimpleNamespace
+    from framesense.games import GameEntry, detect_running_games
+
+    install = tmp_path / "Sample Game"
+    install.mkdir()
+    unrelated = tmp_path / "other.exe"
+    unrelated.touch()
+    game = GameEntry("Sample Game", str(install), "Steam")
+
+    class Inaccessible:
+        @property
+        def info(self):
+            raise psutil.AccessDenied(pid=123)
+
+    processes = [
+        SimpleNamespace(info={"exe": str(unrelated)}),
+        Inaccessible(),
+        SimpleNamespace(info={"exe": None}),
+    ]
+
+    assert detect_running_games([game], lambda attrs: processes) == set()

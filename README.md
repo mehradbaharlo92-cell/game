@@ -14,7 +14,7 @@ A Windows-first desktop dashboard for understanding gaming-system performance.
 - Live CPU and memory history charts and hardware sensor details.
 - Read-only discovery of installed Steam games, including additional Steam libraries.
 - Read-only discovery of installed Epic Games titles from launcher manifests.
-- Manual rescan of supported game libraries from the Games page.
+- Manual rescan of supported game libraries from the Games page.\n- Read-only detection of running games by matching process executable paths to installed game folders.
 - Clear capability states for telemetry that is not yet connected.
 
 ## Important scope notes

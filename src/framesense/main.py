@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (
 )
 
 from framesense.monitoring import SystemMonitor, SystemSnapshot
-from framesense.games import discover_installed_games
+from framesense.games import detect_running_games, discover_installed_games
 from framesense.hardware import collect_graphics_adapters, collect_hardware_info
 
 
