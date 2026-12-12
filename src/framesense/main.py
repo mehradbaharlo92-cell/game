@@ -452,10 +452,14 @@ class MainWindow(QMainWindow):
         self.chart.add_sample(snapshot.cpu_percent, snapshot.memory_percent, snapshot.gpu_percent)
         self.performance_chart.add_sample(snapshot.cpu_percent, snapshot.memory_percent, snapshot.gpu_percent)
         updated_at = datetime.fromisoformat(snapshot.timestamp).astimezone().strftime("%H:%M:%S")
+        gpu_summary = (
+            f"GPU: {snapshot.gpu_percent:.1f}%"
+            if snapshot.gpu_percent is not None else "GPU: unavailable"
+        )
         self.performance_summary.setText(
             f"CPU: {snapshot.cpu_percent:.1f}%    •    "
             f"Memory: {snapshot.memory_percent:.1f}%    •    "
-            f"Updated: {updated_at} local time"
+            f"{gpu_summary}    •    Updated: {updated_at} local time"
         )
         self.statusBar().showMessage(
             f"MONITORING ACTIVE  •  LAST UPDATE {updated_at}  •  ALL DATA STAYS LOCAL"
@@ -466,11 +470,13 @@ class MainWindow(QMainWindow):
         if snapshot.gpu_memory_used_mb is not None and snapshot.gpu_memory_total_mb is not None:
             gpu_memory = f"{snapshot.gpu_memory_used_mb:.0f} / {snapshot.gpu_memory_total_mb:.0f} MB"
         gpu_util = "Unavailable" if snapshot.gpu_percent is None else f"{snapshot.gpu_percent:.1f}%"
+        adapter_names = ", ".join(adapter.name for adapter in self.graphics_adapters)
+        graphics_name = snapshot.gpu_name or adapter_names or "No graphics adapter detected"
         self.hardware_details.setText(
             f"PROCESSOR UTILIZATION     {snapshot.cpu_percent:.1f}%\n\n"
             f"PROCESSOR TEMPERATURE     {cpu_temp}\n\n"
             f"MEMORY                     {snapshot.memory_used_gb:.2f} / {snapshot.memory_total_gb:.2f} GB\n\n"
-            f"GRAPHICS ADAPTER           {snapshot.gpu_name or 'Not detected through NVML'}\n\n"
+            f"GRAPHICS ADAPTER           {graphics_name}\n\n"
             f"GPU UTILIZATION            {gpu_util}\n\n"
             f"GPU TEMPERATURE            {gpu_temp}\n\n"
             f"GPU MEMORY                 {gpu_memory}"

@@ -86,10 +86,6 @@ class SystemMonitor:
                         label = (entry.label or "").lower()
                         if any(word in label for word in ("cpu", "package", "tctl", "tdie")):
                             return round(float(entry.current), 1)
-            for entries in sensors.values():
-                for entry in entries:
-                    if entry.current is not None and entry.current > 0:
-                        return round(float(entry.current), 1)
         except (AttributeError, OSError):
             pass
         return None

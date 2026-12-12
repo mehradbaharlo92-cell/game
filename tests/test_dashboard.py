@@ -42,7 +42,8 @@ def test_dashboard_pages_navigate_and_refresh(monkeypatch):
 
     window.refresh()
     assert window.hardware_details.text()
-    assert window.performance_summary.text()
+    assert "Test Radeon Adapter" in window.hardware_details.text()
+    assert "GPU: unavailable" in window.performance_summary.text()
     assert window.scan_games_button.isEnabled()
     assert window.games_list.count() >= 1
     if window.games_list.item(0).data(256):

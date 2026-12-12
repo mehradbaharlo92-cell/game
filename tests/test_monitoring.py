@@ -67,3 +67,29 @@ def test_close_shuts_down_initialized_nvml():
     assert calls == ["shutdown"]
     assert monitor._nvml is None
     assert monitor._gpu_handle is None
+
+
+def test_cpu_temperature_does_not_mislabel_non_cpu_sensors(monkeypatch):
+    monkeypatch.setattr(
+        psutil,
+        "sensors_temperatures",
+        lambda: {
+            "nvme": [SimpleNamespace(label="Composite", current=48.0)],
+            "acpi": [SimpleNamespace(label="Ambient", current=31.0)],
+        },
+        raising=False,
+    )
+    assert SystemMonitor._cpu_temperature() is None
+
+
+def test_cpu_temperature_uses_cpu_label_when_available(monkeypatch):
+    monkeypatch.setattr(
+        psutil,
+        "sensors_temperatures",
+        lambda: {
+            "nvme": [SimpleNamespace(label="Composite", current=48.0)],
+            "coretemp": [SimpleNamespace(label="Package id 0", current=72.5)],
+        },
+        raising=False,
+    )
+    assert SystemMonitor._cpu_temperature() == 72.5
