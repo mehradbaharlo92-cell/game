@@ -2,13 +2,14 @@
 
 A Windows-first desktop dashboard for understanding gaming-system performance.
 
-## Version 0.4 — Hardware inventory and game library
+## Version 0.4 — Hardware inventory, game library, and visual polish
 
 - Live CPU and memory monitoring.
 - Optional NVIDIA GPU telemetry through NVML.
 - CPU temperature when the platform exposes sensor readings.
 - Read-only CPU, core-count, memory, operating-system, and architecture inventory.
-- Interactive dark dashboard with Overview, Performance, Hardware, Games, and Settings pages.
+- Refined dark dashboard with consistent page headers, live-status badges, styled metric cards, and clearer chart legends.
+- Interactive Overview, Performance, Hardware, Games, and Settings pages.
 - Live CPU and memory history charts and hardware sensor details.
 - Read-only discovery of installed Steam games, including additional Steam libraries.
 - Read-only discovery of installed Epic Games titles from launcher manifests.
