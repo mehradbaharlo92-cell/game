@@ -1,0 +1,36 @@
+# Gaming Performance Optimizer
+
+A Windows-first desktop dashboard for understanding gaming-system performance.
+
+## Version 0.1 — Foundation
+
+- Live CPU and memory monitoring.
+- Optional NVIDIA GPU telemetry through NVML.
+- CPU temperature when the platform exposes sensor readings.
+- A clean dark dashboard with a rolling performance chart.
+- Clear capability states for telemetry that is not yet connected.
+
+## Important scope notes
+
+This first version is a monitoring foundation. It does not change Windows settings, terminate processes, overclock hardware, or claim to measure in-game FPS. Reliable frame-time/FPS capture is planned as a separate integration using a supported capture provider.
+
+## Run locally
+
+```bash
+python -m venv .venv
+.venv\\Scripts\\activate
+pip install -r requirements.txt
+python -m framesense.main
+```
+
+Python 3.11+ is recommended. NVIDIA telemetry is optional; install the NVIDIA driver with NVML support for GPU readings.
+
+## Project structure
+
+- `src/framesense/main.py` — desktop interface and application entry point
+- `src/framesense/monitoring.py` — isolated system telemetry collection
+- `requirements.txt` — runtime dependencies
+
+## Safety
+
+The application is read-only in this release. Optimization actions will require explicit user confirmation and will be introduced only after their effects can be explained and tested.
