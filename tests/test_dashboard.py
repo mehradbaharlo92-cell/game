@@ -8,6 +8,30 @@ from PySide6.QtWidgets import QApplication, QLabel
 from framesense.main import MainWindow
 
 
+def wait_for_game_scan(window, app):
+    """Process Qt events until the initial asynchronous library scan completes."""
+    from PySide6.QtCore import QEventLoop, QTimer
+
+    if window.scan_games_button.isEnabled():
+        return
+    loop = QEventLoop()
+    poll = QTimer()
+    poll.setInterval(10)
+    poll.timeout.connect(
+        lambda: loop.quit() if window.scan_games_button.isEnabled() else None
+    )
+    timeout = QTimer()
+    timeout.setSingleShot(True)
+    timeout.timeout.connect(loop.quit)
+    poll.start()
+    timeout.start(5000)
+    loop.exec()
+    poll.stop()
+    timeout.stop()
+    app.processEvents()
+    assert window.scan_games_button.isEnabled(), "Game library scan did not finish"
+
+
 def test_dashboard_pages_navigate_and_refresh(monkeypatch):
     monkeypatch.setattr(
         "framesense.main.collect_graphics_adapters",
@@ -15,6 +39,7 @@ def test_dashboard_pages_navigate_and_refresh(monkeypatch):
     )
     app = QApplication.instance() or QApplication([])
     window = MainWindow()
+    wait_for_game_scan(window, app)
 
     assert window.pages.count() == 5
     assert "Test Radeon Adapter" in window.hardware_inventory.text()

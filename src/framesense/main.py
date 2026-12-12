@@ -6,7 +6,7 @@ from pathlib import Path
 from collections import deque
 from datetime import datetime
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import Qt, QTimer, QThread, Signal
 from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import (
     QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel, QMainWindow,
@@ -124,6 +124,21 @@ class HistoryChart(QFrame):
             y1 = rect.bottom() - rect.height() * previous / 100
             y2 = rect.bottom() - rect.height() * current / 100
             painter.drawLine(int(x1), int(y1), int(x2), int(y2))
+
+
+class GameScanThread(QThread):
+    """Discover installed and running games without blocking the GUI thread."""
+
+    completed = Signal(object, object)
+    failed = Signal(str)
+
+    def run(self) -> None:
+        try:
+            games = discover_installed_games()
+            running_paths = detect_running_games(games)
+            self.completed.emit(games, running_paths)
+        except Exception as exc:
+            self.failed.emit(str(exc)[:160])
 
 
 class MainWindow(QMainWindow):
@@ -415,18 +430,41 @@ class MainWindow(QMainWindow):
             self.hardware_inventory.setText(f"Hardware inventory unavailable: {str(exc)[:140]}")
 
     def refresh_games(self) -> None:
+        """Start a single background scan; repeated clicks cannot queue scans."""
+        thread = getattr(self, "_game_scan_thread", None)
+        if thread is not None and thread.isRunning():
+            return
+
         self.scan_games_button.setEnabled(False)
         self.scan_games_button.setText("Scanning…")
-        try:
-            self._games = discover_installed_games()
-            self._running_game_paths = detect_running_games(self._games)
-            self._render_games()
-        except Exception as exc:
-            self.games_count.setText(f"Library scan unavailable: {str(exc)[:100]}")
-            self.games_list.clear()
-        finally:
-            self.scan_games_button.setText("Rescan")
-            self.scan_games_button.setEnabled(True)
+        self.games_count.setText("Scanning Steam and Epic Games libraries…")
+        thread = GameScanThread(self)
+        self._game_scan_thread = thread
+        thread.completed.connect(self._on_game_scan_completed)
+        thread.failed.connect(self._on_game_scan_failed)
+        thread.finished.connect(self._on_game_scan_thread_finished)
+        thread.start()
+
+    def _on_game_scan_completed(self, games, running_paths) -> None:
+        self._games = games
+        self._running_game_paths = running_paths
+        self._render_games()
+
+    def _on_game_scan_failed(self, message: str) -> None:
+        self.games_count.setText(f"Library scan unavailable: {message}")
+        self.games_list.clear()
+        self._show_game_details(None)
+
+    def _on_game_scan_thread_finished(self) -> None:
+        self.scan_games_button.setText("Rescan")
+        self.scan_games_button.setEnabled(True)
+        self._game_scan_thread = None
+
+    def closeEvent(self, event) -> None:
+        thread = getattr(self, "_game_scan_thread", None)
+        if thread is not None and thread.isRunning():
+            thread.wait()
+        super().closeEvent(event)
 
     def _show_game_details(self, current, previous=None) -> None:
         if current is None:
