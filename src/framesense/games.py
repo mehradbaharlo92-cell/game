@@ -1,6 +1,7 @@
-"""Read-only discovery of installed Steam games."""
+"""Read-only discovery for supported desktop game libraries."""
 from __future__ import annotations
 
+import json
 import os
 import re
 from dataclasses import dataclass
@@ -70,6 +71,55 @@ def discover_steam_games(steam_roots: Iterable[Path] | None = None) -> list[Game
                 if not install_dir.is_relative_to(common_dir) or not install_dir.is_dir():
                     continue
                 key = str(install_dir).casefold()
-                found[key] = GameEntry(name_match.group(1), str(install_dir))
+                found[key] = GameEntry(name_match.group(1), str(install_dir), "Steam")
 
+    return sorted(found.values(), key=lambda game: game.name.casefold())
+
+
+def _default_epic_manifest_dirs() -> list[Path]:
+    if os.name != "nt":
+        return []
+    program_data = os.environ.get("PROGRAMDATA", r"C:\ProgramData")
+    local_app_data = os.environ.get("LOCALAPPDATA")
+    paths = [Path(program_data) / "Epic" / "EpicGamesLauncher" / "Data" / "Manifests"]
+    if local_app_data:
+        paths.append(Path(local_app_data) / "EpicGamesLauncher" / "Saved" / "Data" / "Manifests")
+    return paths
+
+
+def discover_epic_games(manifest_dirs: Iterable[Path] | None = None) -> list[GameEntry]:
+    """Find installed Epic titles from launcher manifests without modifying them."""
+    directories = list(manifest_dirs) if manifest_dirs is not None else _default_epic_manifest_dirs()
+    found: dict[str, GameEntry] = {}
+    for directory in directories:
+        try:
+            manifests = sorted(directory.glob("*.item"))
+        except OSError:
+            continue
+        for manifest in manifests:
+            try:
+                data = json.loads(manifest.read_text(encoding="utf-8"))
+            except (OSError, UnicodeError, json.JSONDecodeError):
+                continue
+            if data.get("bIsIncomplete", False):
+                continue
+            name = data.get("DisplayName")
+            location = data.get("InstallLocation")
+            if not isinstance(name, str) or not name.strip():
+                continue
+            if not isinstance(location, str) or not location.strip():
+                continue
+            install_dir = Path(location).expanduser().resolve()
+            if not install_dir.is_dir():
+                continue
+            key = str(install_dir).casefold()
+            found[key] = GameEntry(name.strip(), str(install_dir), "Epic Games")
+    return sorted(found.values(), key=lambda game: game.name.casefold())
+
+
+def discover_installed_games() -> list[GameEntry]:
+    """Combine supported launcher providers and de-duplicate by install path."""
+    found: dict[str, GameEntry] = {}
+    for game in (*discover_steam_games(), *discover_epic_games()):
+        found[game.install_dir.casefold()] = game
     return sorted(found.values(), key=lambda game: game.name.casefold())
