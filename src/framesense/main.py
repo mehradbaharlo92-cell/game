@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import sys
 from collections import deque
+from datetime import datetime
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor, QPainter, QPen
@@ -121,6 +122,7 @@ class MainWindow(QMainWindow):
         self.resize(1240, 820)
         self.setMinimumSize(980, 680)
         self._build_ui()
+        self.statusBar().showMessage("LOCAL MONITORING  •  READ ONLY  •  READY")
 
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.refresh)
@@ -176,7 +178,7 @@ class MainWindow(QMainWindow):
         privacy = QLabel("LOCAL MONITORING  •  NO CLOUD")
         privacy.setObjectName("tiny")
         side.addWidget(privacy)
-        version = QLabel("BUILD 0.4.0  •  READ ONLY")
+        version = QLabel("BUILD 0.5.0  •  READ ONLY")
         version.setObjectName("tiny")
         side.addWidget(version)
 
@@ -416,10 +418,14 @@ class MainWindow(QMainWindow):
 
         self.chart.add_sample(snapshot.cpu_percent, snapshot.memory_percent)
         self.performance_chart.add_sample(snapshot.cpu_percent, snapshot.memory_percent)
+        updated_at = datetime.fromisoformat(snapshot.timestamp).astimezone().strftime("%H:%M:%S")
         self.performance_summary.setText(
             f"CPU: {snapshot.cpu_percent:.1f}%    •    "
             f"Memory: {snapshot.memory_percent:.1f}%    •    "
-            f"Updated: {snapshot.timestamp[11:19]} UTC"
+            f"Updated: {updated_at} local time"
+        )
+        self.statusBar().showMessage(
+            f"MONITORING ACTIVE  •  LAST UPDATE {updated_at}  •  ALL DATA STAYS LOCAL"
         )
         cpu_temp = "Unavailable" if snapshot.cpu_temperature_c is None else f"{snapshot.cpu_temperature_c:.0f} °C"
         gpu_temp = "Unavailable" if snapshot.gpu_temperature_c is None else f"{snapshot.gpu_temperature_c:.0f} °C"
@@ -473,6 +479,8 @@ def apply_theme(app: QApplication) -> None:
         QScrollBar:vertical {{ background: {BG}; width: 9px; margin: 4px; }}
         QScrollBar::handle:vertical {{ background: {BORDER}; min-height: 28px; border-radius: 4px; }}
         QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0; }}
+        QStatusBar {{ color: {MUTED}; background: {BG}; border-top: 1px solid {BORDER}; font-size: 10px; padding: 5px 8px; }}
+        QToolTip {{ color: {TEXT}; background: {PANEL_ALT}; border: 1px solid {BORDER}; padding: 6px; }}
     """)
 
 
