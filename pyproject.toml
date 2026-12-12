@@ -3,9 +3,9 @@ requires = ["setuptools>=69", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "gaming-performance-optimizer"
-version = "0.1.0"
-description = "A read-only desktop dashboard for gaming system performance."
+name = "framesense"
+version = "0.2.0"
+description = "A read-only desktop performance dashboard for gaming systems."
 requires-python = ">=3.11"
 dependencies = [
   "PySide6>=6.7,<7",
@@ -13,6 +13,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+dev = ["pytest>=8.0"]
 nvidia = ["nvidia-ml-py>=12.0"]
 
 [tool.setuptools]
