@@ -8,10 +8,11 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import (
     QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel, QMainWindow,
-    QProgressBar, QPushButton, QStackedWidget, QVBoxLayout, QWidget,
+    QProgressBar, QPushButton, QListWidget, QStackedWidget, QVBoxLayout, QWidget,
 )
 
 from framesense.monitoring import SystemMonitor, SystemSnapshot
+from framesense.games import discover_steam_games
 
 
 BG = "#090d16"
@@ -226,18 +227,21 @@ class MainWindow(QMainWindow):
         games_layout.setContentsMargins(4, 2, 4, 2)
         self._add_page_header(games_layout, "Game library",
             "A place for installed games and per-game performance profiles.")
-        games_panel = QLabel(
-            "GAME LIBRARY INTEGRATION\n\n"
-            "This module is planned for a future milestone.\n"
-            "No games are scanned or modified in this build.\n\n"
-            "Planned: detect installed games, organize the library, "
-            "and connect supported FPS / frame-time capture."
-        )
-        games_panel.setObjectName("infoPanel")
-        games_panel.setWordWrap(True)
-        games_panel.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
-        games_layout.addWidget(games_panel, 1)
+        games_toolbar = QHBoxLayout()
+        self.games_count = QLabel("Steam library not scanned")
+        self.games_count.setObjectName("muted")
+        self.scan_games_button = QPushButton("Scan Steam library")
+        self.scan_games_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.scan_games_button.clicked.connect(self.refresh_games)
+        games_toolbar.addWidget(self.games_count)
+        games_toolbar.addStretch(1)
+        games_toolbar.addWidget(self.scan_games_button)
+        games_layout.addLayout(games_toolbar)
+        self.games_list = QListWidget()
+        self.games_list.setObjectName("infoPanel")
+        games_layout.addWidget(self.games_list, 1)
         self.pages.addWidget(games)
+        self.refresh_games()
 
         settings = QWidget()
         settings_layout = QVBoxLayout(settings)
@@ -292,6 +296,25 @@ class MainWindow(QMainWindow):
         layout.addLayout(row)
         layout.addWidget(chart)
         return panel
+
+    def refresh_games(self) -> None:
+        self.scan_games_button.setEnabled(False)
+        self.scan_games_button.setText("Scanning…")
+        try:
+            games = discover_steam_games()
+            self.games_list.clear()
+            for game in games:
+                self.games_list.addItem(f"{game.name}    •    {game.install_dir}")
+            count = len(games)
+            self.games_count.setText(
+                f"{count} installed Steam game" + ("" if count == 1 else "s")
+                if count else "No installed Steam games found"
+            )
+        except Exception as exc:
+            self.games_count.setText(f"Library scan unavailable: {str(exc)[:100]}")
+        finally:
+            self.scan_games_button.setText("Rescan")
+            self.scan_games_button.setEnabled(True)
 
     def show_page(self, index: int) -> None:
         self.pages.setCurrentIndex(index)
