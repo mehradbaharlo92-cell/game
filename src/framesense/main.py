@@ -360,13 +360,13 @@ class MainWindow(QMainWindow):
             games = discover_installed_games()
             self.games_list.clear()
             for game in games:
-                item = QListWidgetItem(f"{game.name}\\n{game.source}")
-                item.setToolTip(f"Install location\\n{game.install_dir}")
+                item = QListWidgetItem(f"{game.name}\n{game.source}")
+                item.setToolTip(f"Install location\n{game.install_dir}")
                 item.setStatusTip(game.install_dir)
                 item.setData(Qt.ItemDataRole.UserRole, game.install_dir)
                 self.games_list.addItem(item)
             if not games:
-                empty = QListWidgetItem("No supported games detected\\nInstall a game through Steam or Epic Games, then rescan.")
+                empty = QListWidgetItem("No supported games detected\nInstall a game through Steam or Epic Games, then rescan.")
                 empty.setFlags(Qt.ItemFlag.NoItemFlags)
                 self.games_list.addItem(empty)
             count = len(games)
