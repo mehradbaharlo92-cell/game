@@ -1,4 +1,8 @@
-from framesense.monitoring import SystemSnapshot
+from types import SimpleNamespace
+
+import psutil
+
+from framesense.monitoring import SystemMonitor, SystemSnapshot
 
 
 def test_snapshot_serializes_all_monitoring_fields():
@@ -23,3 +27,48 @@ def test_snapshot_serializes_all_monitoring_fields():
     assert data["memory_percent"] == 40.0
     assert data["gpu_name"] is None
     assert data["gpu_error"] == "GPU telemetry unavailable"
+
+
+def test_monitor_snapshot_is_available_without_nvidia(monkeypatch):
+    monkeypatch.setattr(SystemMonitor, "_initialize_nvidia", lambda self: None)
+    monkeypatch.setattr(SystemMonitor, "_cpu_temperature", staticmethod(lambda: None))
+    monkeypatch.setattr(psutil, "virtual_memory", lambda: SimpleNamespace(
+        percent=37.5, total=16 * 1024**3, available=10 * 1024**3
+    ))
+    monkeypatch.setattr(psutil, "cpu_percent", lambda interval=None: 18.0)
+
+    monitor = SystemMonitor()
+    monitor._gpu_error = "NVML not installed"
+    snapshot = monitor.snapshot()
+
+    assert snapshot.cpu_percent == 18.0
+    assert snapshot.memory_percent == 37.5
+    assert snapshot.gpu_percent is None
+    assert snapshot.gpu_error == "NVML not installed"
+
+
+def test_cpu_temperature_handles_unsupported_platform(monkeypatch):
+    monkeypatch.setattr(psutil, "sensors_temperatures", lambda: {})
+    assert SystemMonitor._cpu_temperature() is None
+
+
+def test_close_is_safe_without_gpu_provider():
+    monitor = SystemMonitor.__new__(SystemMonitor)
+    monitor._nvml = None
+    monitor._gpu_handle = None
+    monitor.close()
+    assert monitor._nvml is None
+
+
+def test_close_shuts_down_initialized_nvml():
+    calls = []
+    fake_nvml = SimpleNamespace(nvmlShutdown=lambda: calls.append("shutdown"))
+    monitor = SystemMonitor.__new__(SystemMonitor)
+    monitor._nvml = fake_nvml
+    monitor._gpu_handle = object()
+
+    monitor.close()
+
+    assert calls == ["shutdown"]
+    assert monitor._nvml is None
+    assert monitor._gpu_handle is None
