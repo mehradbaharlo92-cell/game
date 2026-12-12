@@ -1,38 +1,61 @@
 # FrameSense
 
-A Windows-first desktop dashboard for understanding gaming-system performance.
+**A Windows-first desktop dashboard for understanding gaming-system performance.**
 
-## Version 0.5 — Dashboard status and telemetry clarity
+FrameSense provides a clean, local, read-only view of system performance and installed games.
+
+## Current capabilities
 
 - Live CPU and memory monitoring.
 - Optional NVIDIA GPU telemetry through NVML.
-- CPU temperature when the platform exposes sensor readings.
-- Read-only CPU, core-count, memory, operating-system, and architecture inventory.
-- Refined dark dashboard with consistent page headers, live-status badges, styled metric cards, clearer chart legends, and a live local status bar.
-- Performance timestamps are displayed in the user's local time zone.
-- Interactive Overview, Performance, Hardware, Games, and Settings pages.
-- Live CPU and memory history charts and hardware sensor details.
+- CPU temperature when the platform exposes a supported sensor.
+- Read-only CPU, core-count, memory, operating-system, and graphics-adapter inventory.
+- Live utilization history charts.
 - Read-only discovery of installed Steam games, including additional Steam libraries.
 - Read-only discovery of installed Epic Games titles from launcher manifests.
-- Manual rescan of supported game libraries from the Games page.\n- Read-only detection of running games by matching process executable paths to installed game folders.
-- Clear capability states for telemetry that is not yet connected.
+- Read-only detection of running games by matching process executable paths to installed game folders.
+- Clear capability states when a telemetry provider is unavailable.
+- Dark desktop interface with Overview, Performance, Hardware, Games, and Settings pages.
 
-## Important scope notes
+## Scope and limitations
 
-This release is a monitoring and game-library foundation. AMD and Intel GPU-specific utilization/temperature providers and reliable in-game FPS/frame-time capture are not yet connected. The application does not change Windows settings, terminate processes, or overclock hardware.
+This release is a monitoring and game-library foundation. AMD and Intel GPU-specific utilization/temperature providers and reliable in-game FPS/frame-time capture are not yet connected. The application does not change Windows settings, terminate processes, overclock hardware, or send monitoring data to a cloud service.
 
-## Run locally
+## Requirements
+
+- Windows 10 or later (primary target).
+- Python 3.11+ for running from source.
+- NVIDIA telemetry is optional and requires a compatible NVIDIA driver with NVML support.
+
+## Run from source
 
 ```powershell
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
-py -m pip install -r requirements.txt
+py -m pip install -e .
 py -m framesense.main
 ```
 
-Python 3.11+ is recommended. NVIDIA telemetry is optional; install the NVIDIA driver with NVML support for GPU readings.
+Install development checks and run tests:
 
-Install development checks with `py -m pip install -e ".[dev]"` and run `py -m pytest -q`.
+```powershell
+py -m pip install -e ".[dev]"
+py -m pytest -q
+```
+
+## Windows distribution
+
+Tagged releases (`v*`) build two Windows x64 packages automatically:
+
+- **Portable ZIP** — extract the `FrameSense` folder and run `FrameSense.exe`.
+- **Installer** — a per-user setup executable; it does not require administrator privileges.
+
+Release packages are built on GitHub Actions. The application can also be packaged locally with PyInstaller:
+
+```powershell
+py -m pip install pyinstaller
+pyinstaller --noconfirm --clean --windowed --name FrameSense --paths src --collect-all PySide6 --collect-all shiboken6 src/framesense/main.py
+```
 
 ## Project structure
 
@@ -41,7 +64,8 @@ Install development checks with `py -m pip install -e ".[dev]"` and run `py -m p
 - `src/framesense/hardware.py` — read-only host hardware inventory
 - `src/framesense/games.py` — read-only Steam and Epic Games discovery
 - `tests/` — automated tests
+- `packaging/` — Windows installer definition
 
-## Safety
+## Privacy and safety
 
-The application is read-only. Any future system-changing action will require explicit user confirmation and a clear explanation of its effects.
+Monitoring and game-library discovery run locally. The application is read-only. Any future system-changing action must require explicit user confirmation and clearly explain its effects.

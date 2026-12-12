@@ -1,0 +1,65 @@
+name: Windows release packages
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install application and packager
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install .
+          python -m pip install "pyinstaller>=6,<7"
+
+      - name: Build portable application
+        run: |
+          pyinstaller --noconfirm --clean --windowed --name FrameSense --paths src --collect-all PySide6 --collect-all shiboken6 src/framesense/main.py
+          if (-not (Test-Path "dist/FrameSense/FrameSense.exe")) { throw "Portable executable was not created." }
+          Compress-Archive -Path "dist/FrameSense" -DestinationPath "dist/FrameSense-Portable-windows-x64.zip" -Force
+
+      - name: Install Inno Setup
+        run: choco install innosetup --yes --no-progress
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { throw "Inno Setup compiler was not found." }
+          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          & $iscc "/DAppVersion=$version" "packaging/FrameSense.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed." }
+          if (-not (Test-Path "dist/installer/FrameSense-Setup-$version.exe")) { throw "Installer output was not created." }
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          gh release create $env:GITHUB_REF_NAME "dist/FrameSense-Portable-windows-x64.zip" "dist/installer/FrameSense-Setup-$version.exe" --title "FrameSense $version" --generate-notes
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: FrameSense-Windows-${{ github.ref_name }}
+          path: |
+            dist/FrameSense-Portable-windows-x64.zip
+            dist/installer/FrameSense-Setup-*.exe
+          if-no-files-found: error
+          retention-days: 30

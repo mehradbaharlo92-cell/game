@@ -4,17 +4,17 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "framesense"
-version = "0.4.0"
+version = "0.5.0"
 description = "A read-only desktop performance dashboard for gaming systems."
 requires-python = ">=3.11"
-dependencies = [
-  "PySide6>=6.7,<7",
-  "psutil>=6.0,<8",
-]
+dependencies = ["PySide6>=6.7,<7", "psutil>=6.0,<8"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
 nvidia = ["nvidia-ml-py>=12.0"]
+
+[project.scripts]
+framesense = "framesense.main:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
