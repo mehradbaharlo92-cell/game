@@ -16,6 +16,7 @@ OutputBaseFilename=FrameSense-Setup-{#AppVersion}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+SetupIconFile=..\assets\framesense.ico
 UninstallDisplayIcon={app}\FrameSense.exe
 ArchitecturesInstallIn64BitMode=x64
 ArchitecturesAllowed=x64

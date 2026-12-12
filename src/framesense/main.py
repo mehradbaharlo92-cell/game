@@ -7,7 +7,7 @@ from collections import deque
 from datetime import datetime
 
 from PySide6.QtCore import Qt, QTimer, QThread, Signal
-from PySide6.QtGui import QColor, QPainter, QPen
+from PySide6.QtGui import QColor, QIcon, QPainter, QPen
 from PySide6.QtWidgets import (
     QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel, QMainWindow,
     QProgressBar, QPushButton, QLineEdit, QListWidget, QListWidgetItem, QStackedWidget, QVBoxLayout, QWidget,
@@ -27,6 +27,12 @@ MUTED = "#8997ad"
 ACCENT = "#67e8f9"
 BLUE = "#6d9cff"
 GREEN = "#54d6a0"
+
+
+def _asset_path(name: str) -> Path:
+    """Resolve bundled assets in source and PyInstaller builds."""
+    bundle_root = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[2]))
+    return bundle_root / "assets" / name
 
 
 class MetricCard(QFrame):
@@ -147,6 +153,9 @@ class MainWindow(QMainWindow):
         self.monitor = SystemMonitor()
         self.graphics_adapters = []
         self.setWindowTitle("FrameSense")
+        icon_path = _asset_path("framesense.png")
+        if icon_path.is_file():
+            self.setWindowIcon(QIcon(str(icon_path)))
         self.resize(1240, 820)
         self.setMinimumSize(980, 680)
         self._build_ui()
@@ -695,6 +704,9 @@ def apply_theme(app: QApplication) -> None:
 def main() -> int:
     app = QApplication(sys.argv)
     app.setApplicationName("FrameSense")
+    icon_path = _asset_path("framesense.png")
+    if icon_path.is_file():
+        app.setWindowIcon(QIcon(str(icon_path)))
     apply_theme(app)
     window = MainWindow()
     window.show()
