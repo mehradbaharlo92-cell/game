@@ -37,6 +37,11 @@ class MetricCard(QFrame):
         layout.setContentsMargins(18, 16, 18, 16)
         layout.setSpacing(8)
 
+        accent_line = QFrame()
+        accent_line.setFixedHeight(3)
+        accent_line.setStyleSheet(f"background: {accent}; border: 0; border-radius: 1px;")
+        layout.addWidget(accent_line)
+
         self.title = QLabel(title.upper())
         self.title.setObjectName("eyebrow")
         self.value = QLabel("—")
@@ -141,6 +146,9 @@ class MainWindow(QMainWindow):
         brand.setObjectName("brand")
         side.addWidget(brand)
         side.addSpacing(22)
+        workspace_label = QLabel("WORKSPACE")
+        workspace_label.setObjectName("sideSection")
+        side.addWidget(workspace_label)
 
         self.pages = QStackedWidget()
         self.nav_buttons = []
@@ -157,10 +165,17 @@ class MainWindow(QMainWindow):
             side.addWidget(button)
             self.nav_buttons.append(button)
 
+        side.addSpacing(16)
+        system_label = QLabel("SYSTEM")
+        system_label.setObjectName("sideSection")
+        side.addWidget(system_label)
         side.addStretch(1)
         status = QLabel("●  MONITORING ACTIVE")
         status.setObjectName("status")
         side.addWidget(status)
+        privacy = QLabel("LOCAL MONITORING  •  NO CLOUD")
+        privacy.setObjectName("tiny")
+        side.addWidget(privacy)
         version = QLabel("BUILD 0.4.0  •  READ ONLY")
         version.setObjectName("tiny")
         side.addWidget(version)
@@ -430,6 +445,8 @@ def apply_theme(app: QApplication) -> None:
             background: {PANEL}; border: 1px solid {BORDER}; border-radius: 14px;
         }}
         QLabel#brand {{ color: {ACCENT}; font-size: 19px; font-weight: 800; letter-spacing: 1px; }}
+        QLabel#sideSection {{ color: {MUTED}; font-size: 9px; font-weight: 800; letter-spacing: 1.6px; padding: 5px 9px; }}
+        QLabel#status {{ padding: 9px 10px; background: #10251f; border: 1px solid #214538; border-radius: 8px; }}
         QLabel#pageTitle {{ color: {TEXT}; font-size: 27px; font-weight: 750; }}
         QLabel#sectionTitle {{ color: {TEXT}; font-size: 15px; font-weight: 700; }}
         QLabel#eyebrow {{ color: {MUTED}; font-size: 10px; font-weight: 700; letter-spacing: 1.2px; }}
