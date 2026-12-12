@@ -51,3 +51,15 @@ def test_dashboard_pages_navigate_and_refresh(monkeypatch):
 
     window.close()
     app.processEvents()
+
+
+def test_history_chart_accepts_optional_gpu_samples():
+    from framesense.main import HistoryChart
+
+    chart = HistoryChart()
+    chart.add_sample(20.0, 40.0)
+    chart.add_sample(25.0, 45.0, 70.0)
+
+    assert list(chart.cpu) == [20.0, 25.0]
+    assert list(chart.memory) == [40.0, 45.0]
+    assert list(chart.gpu) == [None, 70.0]
