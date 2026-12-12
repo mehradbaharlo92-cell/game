@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sys
+from pathlib import Path
 from collections import deque
 from datetime import datetime
 
@@ -377,10 +378,15 @@ class MainWindow(QMainWindow):
         self.scan_games_button.setText("Scanning…")
         try:
             games = discover_installed_games()
+            running_paths = detect_running_games(games)
+            running_count = 0
             self.games_list.clear()
             for game in games:
-                item = QListWidgetItem(f"{game.name}\n{game.source}")
-                item.setToolTip(f"Install location\n{game.install_dir}")
+                is_running = str(Path(game.install_dir).resolve()).casefold() in running_paths
+                running_count += int(is_running)
+                state = "● RUNNING" if is_running else "INSTALLED"
+                item = QListWidgetItem(f"{game.name}\\n{game.source}  •  {state}")
+                item.setToolTip(f"Install location\\n{game.install_dir}")
                 item.setStatusTip(game.install_dir)
                 item.setData(Qt.ItemDataRole.UserRole, game.install_dir)
                 self.games_list.addItem(item)
@@ -391,6 +397,7 @@ class MainWindow(QMainWindow):
             count = len(games)
             self.games_count.setText(
                 f"{count} installed game" + ("" if count == 1 else "s")
+                + f"  •  {running_count} running"
                 if count else "No games found in supported launchers"
             )
         except Exception as exc:

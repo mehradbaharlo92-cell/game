@@ -4,11 +4,11 @@ from __future__ import annotations
 import json
 import os
 import re
-
-import psutil
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable
+
+import psutil
 
 
 @dataclass(frozen=True, slots=True)
@@ -136,7 +136,7 @@ def detect_running_games(games: Iterable[GameEntry], process_iter=None) -> set[s
     iterator = process_iter or psutil.process_iter
     running: set[str] = set()
     game_paths = {
-        str(Path(game.install_dir).resolve()).casefold(): game
+        str(Path(game.install_dir).resolve()).casefold(): Path(game.install_dir).resolve()
         for game in games
     }
     if not game_paths:
@@ -150,9 +150,9 @@ def detect_running_games(games: Iterable[GameEntry], process_iter=None) -> set[s
                 if not executable:
                     continue
                 executable_path = Path(executable).resolve()
-                for install_path, game in game_paths.items():
+                for install_path, install_root in game_paths.items():
                     try:
-                        if executable_path.is_relative_to(Path(install_path)):
+                        if executable_path.is_relative_to(install_root):
                             running.add(install_path)
                             break
                     except (OSError, ValueError):
