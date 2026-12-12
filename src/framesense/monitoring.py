@@ -38,18 +38,43 @@ class SystemMonitor:
         self._initialize_nvidia()
 
     def _initialize_nvidia(self) -> None:
+        nvml = None
+        initialized = False
         try:
-            import pynvml
+            import pynvml as nvml_module
 
-            pynvml.nvmlInit()
-            self._nvml = pynvml
-            self._gpu_handle = pynvml.nvmlDeviceGetHandleByIndex(0)
-            raw_name = pynvml.nvmlDeviceGetName(self._gpu_handle)
-            self._gpu_name = raw_name.decode("utf-8", errors="replace") if isinstance(raw_name, bytes) else str(raw_name)
+            nvml = nvml_module
+            nvml.nvmlInit()
+            initialized = True
+            handle = nvml.nvmlDeviceGetHandleByIndex(0)
+            raw_name = nvml.nvmlDeviceGetName(handle)
+            self._nvml = nvml
+            self._gpu_handle = handle
+            self._gpu_name = (
+                raw_name.decode("utf-8", errors="replace")
+                if isinstance(raw_name, bytes) else str(raw_name)
+            )
+            self._gpu_error = None
         except Exception as exc:  # Optional driver/library: app remains usable.
+            if initialized and nvml is not None:
+                try:
+                    nvml.nvmlShutdown()
+                except Exception:
+                    pass
             self._gpu_error = str(exc)[:180]
             self._nvml = None
             self._gpu_handle = None
+
+    def close(self) -> None:
+        """Release optional GPU telemetry resources."""
+        if self._nvml is not None:
+            try:
+                self._nvml.nvmlShutdown()
+            except Exception:
+                pass
+            finally:
+                self._nvml = None
+                self._gpu_handle = None
 
     @staticmethod
     def _cpu_temperature() -> Optional[float]:
