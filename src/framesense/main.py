@@ -160,7 +160,7 @@ class MainWindow(QMainWindow):
         status = QLabel("●  MONITORING ACTIVE")
         status.setObjectName("status")
         side.addWidget(status)
-        version = QLabel("BUILD 0.2.0  •  READ ONLY")
+        version = QLabel("BUILD 0.3.0  •  READ ONLY")
         version.setObjectName("tiny")
         side.addWidget(version)
 
@@ -400,7 +400,10 @@ def apply_theme(app: QApplication) -> None:
         QPushButton#navItem {{ color: {MUTED}; background: transparent; border: 0; text-align: left; padding: 10px; font-size: 13px; border-radius: 8px; }}
         QPushButton#navItem:hover {{ color: {TEXT}; background: {PANEL_ALT}; }}
         QPushButton#navActive {{ color: {ACCENT}; background: {PANEL_ALT}; border: 1px solid {BORDER}; text-align: left; padding: 10px; font-size: 13px; font-weight: 700; border-radius: 8px; }}
-        QLabel#infoPanel {{ color: {TEXT}; background: {PANEL}; border: 1px solid {BORDER}; border-radius: 14px; padding: 24px; font-size: 14px; }}
+        QLabel#infoPanel, QListWidget#infoPanel {{ color: {TEXT}; background: {PANEL}; border: 1px solid {BORDER}; border-radius: 14px; padding: 14px; font-size: 13px; }}
+        QListWidget#infoPanel {{ outline: 0; }}
+        QListWidget#infoPanel::item {{ padding: 10px 8px; border-bottom: 1px solid {BORDER}; }}
+        QListWidget#infoPanel::item:selected {{ color: {ACCENT}; background: {PANEL_ALT}; }}
         QLabel#status {{ color: {GREEN}; font-size: 10px; font-weight: 700; }}
         QLabel#liveBadge {{ color: {ACCENT}; background: #102b35; border: 1px solid #1d5260; padding: 8px 12px; border-radius: 9px; font-size: 10px; font-weight: 800; }}
     """)
