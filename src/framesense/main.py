@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (
 )
 
 from framesense.monitoring import SystemMonitor, SystemSnapshot
-from framesense.games import discover_steam_games
+from framesense.games import discover_installed_games
 
 
 BG = "#090d16"
@@ -226,9 +226,9 @@ class MainWindow(QMainWindow):
         games_layout = QVBoxLayout(games)
         games_layout.setContentsMargins(4, 2, 4, 2)
         self._add_page_header(games_layout, "Game library",
-            "A place for installed games and per-game performance profiles.")
+            "Installed titles detected from supported game launchers.")
         games_toolbar = QHBoxLayout()
-        self.games_count = QLabel("Steam library not scanned")
+        self.games_count = QLabel("Game libraries not scanned")
         self.games_count.setObjectName("muted")
         self.scan_games_button = QPushButton("Scan Steam library")
         self.scan_games_button.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -301,14 +301,14 @@ class MainWindow(QMainWindow):
         self.scan_games_button.setEnabled(False)
         self.scan_games_button.setText("Scanning…")
         try:
-            games = discover_steam_games()
+            games = discover_installed_games()
             self.games_list.clear()
             for game in games:
-                self.games_list.addItem(f"{game.name}    •    {game.install_dir}")
+                self.games_list.addItem(f"{game.name}    •    {game.source}    •    {game.install_dir}")
             count = len(games)
             self.games_count.setText(
-                f"{count} installed Steam game" + ("" if count == 1 else "s")
-                if count else "No installed Steam games found"
+                f"{count} installed game" + ("" if count == 1 else "s")
+                if count else "No games found in supported launchers"
             )
         except Exception as exc:
             self.games_count.setText(f"Library scan unavailable: {str(exc)[:100]}")
