@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 import psutil
 
-from framesense.hardware import collect_hardware_info
+from framesense.hardware import _graphics_vendor, collect_graphics_adapters, collect_hardware_info
 
 
 def test_collects_read_only_hardware_inventory(monkeypatch):
@@ -25,3 +25,15 @@ def test_collects_read_only_hardware_inventory(monkeypatch):
     assert info.operating_system == "TestOS 1"
     assert info.architecture == "x86_64"
     assert info.total_memory_gb == 16.0
+
+
+def test_identifies_common_gpu_vendors():
+    assert _graphics_vendor("PCI\\VEN_1002&DEV_1234") == "AMD"
+    assert _graphics_vendor("PCI\\VEN_8086&DEV_1234") == "Intel"
+    assert _graphics_vendor("PCI\\VEN_10DE&DEV_1234") == "NVIDIA"
+    assert _graphics_vendor("PCI\\VEN_FFFF&DEV_1234") == "Unknown"
+
+
+def test_graphics_adapters_are_empty_off_windows(monkeypatch):
+    monkeypatch.setattr("framesense.hardware.os.name", "posix")
+    assert collect_graphics_adapters() == []
