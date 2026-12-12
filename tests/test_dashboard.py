@@ -1,0 +1,25 @@
+import os
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from PySide6.QtWidgets import QApplication
+
+from framesense.main import MainWindow
+
+
+def test_dashboard_pages_navigate_and_refresh():
+    app = QApplication.instance() or QApplication([])
+    window = MainWindow()
+
+    assert window.pages.count() == 5
+    window.show_page(2)
+    assert window.pages.currentIndex() == 2
+    window.show_page(3)
+    assert window.pages.currentIndex() == 3
+
+    window.refresh()
+    assert window.hardware_details.text()
+    assert window.performance_summary.text()
+
+    window.close()
+    app.processEvents()
