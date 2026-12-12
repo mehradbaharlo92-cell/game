@@ -5,10 +5,10 @@ import sys
 from collections import deque
 
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QPainter, QPen
+from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import (
     QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel, QMainWindow,
-    QProgressBar, QVBoxLayout, QWidget,
+    QProgressBar, QPushButton, QStackedWidget, QVBoxLayout, QWidget,
 )
 
 from framesense.monitoring import SystemMonitor, SystemSnapshot
@@ -94,7 +94,7 @@ class HistoryChart(QFrame):
     def _draw_line(painter: QPainter, rect, values, color: str) -> None:
         if len(values) < 2:
             return
-        pen = QPen(__import__("PySide6.QtGui", fromlist=["QColor"]).QColor(color), 2)
+        pen = QPen(QColor(color), 2)
         painter.setPen(pen)
         points = list(values)
         width = rect.width()
@@ -120,6 +120,7 @@ class MainWindow(QMainWindow):
         self.timer.start(1000)
         self.refresh()
 
+
     def _build_ui(self) -> None:
         root = QWidget()
         root.setObjectName("root")
@@ -129,99 +130,175 @@ class MainWindow(QMainWindow):
 
         sidebar = QFrame()
         sidebar.setObjectName("sidebar")
-        sidebar.setFixedWidth(220)
+        sidebar.setFixedWidth(224)
         side = QVBoxLayout(sidebar)
         side.setContentsMargins(18, 22, 18, 18)
-        side.setSpacing(18)
+        side.setSpacing(9)
 
-        brand = QLabel("◈  NEXUS")
+        brand = QLabel("◈  FRAMESENSE")
         brand.setObjectName("brand")
         side.addWidget(brand)
-        side.addSpacing(18)
-        side.addWidget(self._nav_label("▦   Overview", True))
-        side.addWidget(self._nav_label("◉   Performance", False))
-        side.addWidget(self._nav_label("⌁   Sensors", False))
-        side.addWidget(self._nav_label("⚙   Settings", False))
-        side.addStretch(1)
+        side.addSpacing(22)
 
+        self.pages = QStackedWidget()
+        self.nav_buttons = []
+        nav_items = [
+            ("▦   Overview", 0), ("◉   Performance", 1),
+            ("⌁   Hardware", 2), ("▣   Games", 3), ("⚙   Settings", 4),
+        ]
+        for label, index in nav_items:
+            button = QPushButton(label)
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.setObjectName("navActive" if index == 0 else "navItem")
+            button.setMinimumHeight(44)
+            button.clicked.connect(lambda checked=False, i=index: self.show_page(i))
+            side.addWidget(button)
+            self.nav_buttons.append(button)
+
+        side.addStretch(1)
         status = QLabel("●  MONITORING ACTIVE")
         status.setObjectName("status")
         side.addWidget(status)
-        version = QLabel("BUILD 0.1.0  •  READ ONLY")
+        version = QLabel("BUILD 0.2.0  •  READ ONLY")
         version.setObjectName("tiny")
         side.addWidget(version)
 
-        content = QWidget()
-        content_layout = QVBoxLayout(content)
-        content_layout.setContentsMargins(4, 2, 4, 2)
-        content_layout.setSpacing(18)
-
-        header = QHBoxLayout()
-        heading = QVBoxLayout()
-        title = QLabel("Performance overview")
-        title.setObjectName("pageTitle")
-        subtitle = QLabel("Your gaming system, at a glance. Live telemetry updates every second.")
-        subtitle.setObjectName("muted")
-        heading.addWidget(title)
-        heading.addWidget(subtitle)
-        header.addLayout(heading)
-        header.addStretch(1)
-        self.live_badge = QLabel("●  LIVE")
-        self.live_badge.setObjectName("liveBadge")
-        header.addWidget(self.live_badge, alignment=Qt.AlignmentFlag.AlignVCenter)
-        content_layout.addLayout(header)
-
-        cards = QGridLayout()
-        cards.setHorizontalSpacing(14)
-        cards.setVerticalSpacing(14)
         self.cpu_card = MetricCard("Processor", ACCENT)
         self.gpu_card = MetricCard("Graphics", BLUE)
         self.memory_card = MetricCard("Memory", GREEN)
         self.temp_card = MetricCard("CPU temperature", "#f5b86b")
+        self.chart = HistoryChart()
+
+        overview = QWidget()
+        overview_layout = QVBoxLayout(overview)
+        overview_layout.setContentsMargins(4, 2, 4, 2)
+        overview_layout.setSpacing(16)
+        self._add_page_header(overview_layout, "Performance overview",
+            "Live system telemetry, refreshed every second.")
+        cards = QGridLayout()
+        cards.setHorizontalSpacing(14)
+        cards.setVerticalSpacing(14)
         cards.addWidget(self.cpu_card, 0, 0)
         cards.addWidget(self.gpu_card, 0, 1)
         cards.addWidget(self.memory_card, 1, 0)
         cards.addWidget(self.temp_card, 1, 1)
-        content_layout.addLayout(cards)
-
-        chart_panel = QFrame()
-        chart_panel.setObjectName("panel")
-        chart_layout = QVBoxLayout(chart_panel)
-        chart_layout.setContentsMargins(18, 16, 18, 14)
-        chart_header = QHBoxLayout()
-        chart_title = QLabel("System activity")
-        chart_title.setObjectName("sectionTitle")
-        legend = QLabel("● CPU     ● MEMORY")
-        legend.setObjectName("muted")
-        chart_header.addWidget(chart_title)
-        chart_header.addStretch(1)
-        chart_header.addWidget(legend)
-        chart_layout.addLayout(chart_header)
-        self.chart = HistoryChart()
-        chart_layout.addWidget(self.chart)
-        content_layout.addWidget(chart_panel, 1)
-
-        footer = QHBoxLayout()
+        overview_layout.addLayout(cards)
+        overview_layout.addWidget(self._chart_panel(self.chart, "System activity"), 1)
         self.gpu_note = QLabel("GPU telemetry: checking availability…")
         self.gpu_note.setObjectName("muted")
-        self.fps_note = QLabel("FPS: not connected")
+        self.fps_note = QLabel("FPS capture: not connected")
         self.fps_note.setObjectName("muted")
-        footer.addWidget(self.gpu_note)
-        footer.addStretch(1)
-        footer.addWidget(self.fps_note)
-        content_layout.addLayout(footer)
+        foot = QHBoxLayout()
+        foot.addWidget(self.gpu_note)
+        foot.addStretch(1)
+        foot.addWidget(self.fps_note)
+        overview_layout.addLayout(foot)
+        self.pages.addWidget(overview)
+
+        performance = QWidget()
+        performance_layout = QVBoxLayout(performance)
+        performance_layout.setContentsMargins(4, 2, 4, 2)
+        performance_layout.setSpacing(16)
+        self._add_page_header(performance_layout, "Performance",
+            "A rolling view of processor and memory utilization.")
+        self.performance_chart = HistoryChart()
+        performance_layout.addWidget(self._chart_panel(self.performance_chart, "Live utilization history"), 1)
+        self.performance_summary = QLabel("Collecting the first samples…")
+        self.performance_summary.setObjectName("muted")
+        performance_layout.addWidget(self.performance_summary)
+        self.pages.addWidget(performance)
+
+        hardware = QWidget()
+        hardware_layout = QVBoxLayout(hardware)
+        hardware_layout.setContentsMargins(4, 2, 4, 2)
+        hardware_layout.setSpacing(14)
+        self._add_page_header(hardware_layout, "Hardware sensors",
+            "Sensor readings are shown only when supported by your system.")
+        self.hardware_details = QLabel("Waiting for hardware telemetry…")
+        self.hardware_details.setObjectName("infoPanel")
+        self.hardware_details.setWordWrap(True)
+        self.hardware_details.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+        hardware_layout.addWidget(self.hardware_details, 1)
+        self.pages.addWidget(hardware)
+
+        games = QWidget()
+        games_layout = QVBoxLayout(games)
+        games_layout.setContentsMargins(4, 2, 4, 2)
+        self._add_page_header(games_layout, "Game library",
+            "A place for installed games and per-game performance profiles.")
+        games_panel = QLabel(
+            "GAME LIBRARY INTEGRATION\\n\\n"
+            "This module is planned for a future milestone.\\n"
+            "No games are scanned or modified in this build.\\n\\n"
+            "Planned: detect installed games, organize the library, "
+            "and connect supported FPS / frame-time capture."
+        )
+        games_panel.setObjectName("infoPanel")
+        games_panel.setWordWrap(True)
+        games_panel.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+        games_layout.addWidget(games_panel, 1)
+        self.pages.addWidget(games)
+
+        settings = QWidget()
+        settings_layout = QVBoxLayout(settings)
+        settings_layout.setContentsMargins(4, 2, 4, 2)
+        self._add_page_header(settings_layout, "Settings",
+            "Application status and current monitoring configuration.")
+        settings_panel = QLabel(
+            "MONITORING INTERVAL     1 second\\n\\n"
+            "DATA COLLECTION          Read-only\\n\\n"
+            "WINDOWS CHANGES          Disabled\\n\\n"
+            "OVERCLOCKING              Not supported\\n\\n"
+            "FPS PROVIDER              Not connected\\n\\n"
+            "FrameSense will ask for confirmation before any future action "
+            "that changes system settings."
+        )
+        settings_panel.setObjectName("infoPanel")
+        settings_panel.setWordWrap(True)
+        settings_panel.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+        settings_layout.addWidget(settings_panel, 1)
+        self.pages.addWidget(settings)
 
         outer.addWidget(sidebar)
-        outer.addWidget(content, 1)
+        outer.addWidget(self.pages, 1)
         self.setCentralWidget(root)
 
     @staticmethod
-    def _nav_label(text: str, active: bool) -> QLabel:
-        label = QLabel(text)
-        label.setObjectName("navActive" if active else "navItem")
-        label.setMinimumHeight(42)
-        label.setMargin(10)
-        return label
+    def _add_page_header(layout: QVBoxLayout, title_text: str, subtitle_text: str) -> None:
+        header = QVBoxLayout()
+        header.setSpacing(5)
+        title = QLabel(title_text)
+        title.setObjectName("pageTitle")
+        subtitle = QLabel(subtitle_text)
+        subtitle.setObjectName("muted")
+        header.addWidget(title)
+        header.addWidget(subtitle)
+        layout.addLayout(header)
+
+    @staticmethod
+    def _chart_panel(chart: HistoryChart, title_text: str) -> QFrame:
+        panel = QFrame()
+        panel.setObjectName("panel")
+        layout = QVBoxLayout(panel)
+        layout.setContentsMargins(18, 16, 18, 14)
+        title = QLabel(title_text)
+        title.setObjectName("sectionTitle")
+        legend = QLabel("● CPU     ● MEMORY")
+        legend.setObjectName("muted")
+        row = QHBoxLayout()
+        row.addWidget(title)
+        row.addStretch(1)
+        row.addWidget(legend)
+        layout.addLayout(row)
+        layout.addWidget(chart)
+        return panel
+
+    def show_page(self, index: int) -> None:
+        self.pages.setCurrentIndex(index)
+        for position, button in enumerate(self.nav_buttons):
+            button.setObjectName("navActive" if position == index else "navItem")
+            button.style().unpolish(button)
+            button.style().polish(button)
 
     def refresh(self) -> None:
         snapshot: SystemSnapshot = self.monitor.snapshot()
@@ -256,6 +333,27 @@ class MainWindow(QMainWindow):
             )
 
         self.chart.add_sample(snapshot.cpu_percent, snapshot.memory_percent)
+        self.performance_chart.add_sample(snapshot.cpu_percent, snapshot.memory_percent)
+        self.performance_summary.setText(
+            f"CPU: {snapshot.cpu_percent:.1f}%    •    "
+            f"Memory: {snapshot.memory_percent:.1f}%    •    "
+            f"Updated: {snapshot.timestamp[11:19]} UTC"
+        )
+        cpu_temp = "Unavailable" if snapshot.cpu_temperature_c is None else f"{snapshot.cpu_temperature_c:.0f} °C"
+        gpu_temp = "Unavailable" if snapshot.gpu_temperature_c is None else f"{snapshot.gpu_temperature_c:.0f} °C"
+        gpu_memory = "Unavailable"
+        if snapshot.gpu_memory_used_mb is not None and snapshot.gpu_memory_total_mb is not None:
+            gpu_memory = f"{snapshot.gpu_memory_used_mb:.0f} / {snapshot.gpu_memory_total_mb:.0f} MB"
+        gpu_util = "Unavailable" if snapshot.gpu_percent is None else f"{snapshot.gpu_percent:.1f}%"
+        self.hardware_details.setText(
+            f"PROCESSOR UTILIZATION     {snapshot.cpu_percent:.1f}%\\n\\n"
+            f"PROCESSOR TEMPERATURE     {cpu_temp}\\n\\n"
+            f"MEMORY                     {snapshot.memory_used_gb:.2f} / {snapshot.memory_total_gb:.2f} GB\\n\\n"
+            f"GRAPHICS ADAPTER           {snapshot.gpu_name or 'Not detected through NVML'}\\n\\n"
+            f"GPU UTILIZATION            {gpu_util}\\n\\n"
+            f"GPU TEMPERATURE            {gpu_temp}\\n\\n"
+            f"GPU MEMORY                 {gpu_memory}"
+        )
 
 
 def apply_theme(app: QApplication) -> None:
@@ -271,8 +369,10 @@ def apply_theme(app: QApplication) -> None:
         QLabel#metricValue {{ color: {TEXT}; font-size: 31px; font-weight: 750; }}
         QLabel#muted, QLabel#tiny {{ color: {MUTED}; font-size: 11px; }}
         QLabel#tiny {{ font-size: 9px; letter-spacing: 1px; }}
-        QLabel#navItem {{ color: {MUTED}; font-size: 13px; border-radius: 8px; }}
-        QLabel#navActive {{ color: {ACCENT}; background: {PANEL_ALT}; font-size: 13px; font-weight: 700; border-radius: 8px; }}
+        QPushButton#navItem {{ color: {MUTED}; background: transparent; border: 0; text-align: left; padding: 10px; font-size: 13px; border-radius: 8px; }}
+        QPushButton#navItem:hover {{ color: {TEXT}; background: {PANEL_ALT}; }}
+        QPushButton#navActive {{ color: {ACCENT}; background: {PANEL_ALT}; border: 1px solid {BORDER}; text-align: left; padding: 10px; font-size: 13px; font-weight: 700; border-radius: 8px; }}
+        QLabel#infoPanel {{ color: {TEXT}; background: {PANEL}; border: 1px solid {BORDER}; border-radius: 14px; padding: 24px; font-size: 14px; }}
         QLabel#status {{ color: {GREEN}; font-size: 10px; font-weight: 700; }}
         QLabel#liveBadge {{ color: {ACCENT}; background: #102b35; border: 1px solid #1d5260; padding: 8px 12px; border-radius: 9px; font-size: 10px; font-weight: 800; }}
     """)
