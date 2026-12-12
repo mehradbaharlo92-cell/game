@@ -322,3 +322,47 @@ def test_close_waits_for_active_game_scan(monkeypatch):
         release.set()
         release_timer.join()
         app.processEvents()
+
+
+def test_stale_game_scan_finished_signal_cannot_clear_new_worker(monkeypatch):
+    app = QApplication.instance() or QApplication([])
+    window = MainWindow()
+    wait_for_game_scan(window, app)
+
+    class WorkerMarker:
+        def isRunning(self):
+            return False
+
+    old_worker = WorkerMarker()
+    new_worker = WorkerMarker()
+    window._game_scan_thread = new_worker
+    window.scan_games_button.setEnabled(False)
+
+    window._on_game_scan_thread_finished(old_worker)
+
+    assert window._game_scan_thread is new_worker
+    assert not window.scan_games_button.isEnabled()
+
+    window._game_scan_thread = None
+    window.close()
+    app.processEvents()
+
+
+def test_game_scan_progress_and_last_success_status(monkeypatch):
+    from framesense.games import GameEntry
+
+    monkeypatch.setattr(
+        "framesense.main.discover_installed_games",
+        lambda: [GameEntry("Status Test", "C:/Games/StatusTest", "Steam")],
+    )
+    monkeypatch.setattr("framesense.main.detect_running_games", lambda entries: set())
+    app = QApplication.instance() or QApplication([])
+    window = MainWindow()
+    wait_for_game_scan(window, app)
+
+    assert window.scan_progress.isHidden()
+    assert window.scan_status.text().startswith("Last successful scan:")
+    assert window._last_game_scan_at in window.scan_status.text()
+
+    window.close()
+    app.processEvents()

@@ -295,6 +295,16 @@ class MainWindow(QMainWindow):
         games_toolbar.addStretch(1)
         games_toolbar.addWidget(self.scan_games_button)
         games_layout.addLayout(games_toolbar)
+        self.scan_progress = QProgressBar()
+        self.scan_progress.setObjectName("scanProgress")
+        self.scan_progress.setRange(0, 0)
+        self.scan_progress.setTextVisible(False)
+        self.scan_progress.setFixedHeight(4)
+        self.scan_progress.hide()
+        self.scan_status = QLabel("Game library has not been scanned yet.")
+        self.scan_status.setObjectName("muted")
+        games_layout.addWidget(self.scan_progress)
+        games_layout.addWidget(self.scan_status)
         library_content = QHBoxLayout()
         library_content.setSpacing(14)
         self.games_list = QListWidget()
@@ -438,24 +448,35 @@ class MainWindow(QMainWindow):
         self.scan_games_button.setEnabled(False)
         self.scan_games_button.setText("Scanning…")
         self.games_count.setText("Scanning Steam and Epic Games libraries…")
+        self.scan_status.setText("Searching supported launcher libraries…")
+        self.scan_progress.show()
         thread = GameScanThread(self)
         self._game_scan_thread = thread
         thread.completed.connect(self._on_game_scan_completed)
         thread.failed.connect(self._on_game_scan_failed)
-        thread.finished.connect(self._on_game_scan_thread_finished)
+        thread.finished.connect(
+            lambda worker=thread: self._on_game_scan_thread_finished(worker)
+        )
         thread.start()
 
     def _on_game_scan_completed(self, games, running_paths) -> None:
         self._games = games
         self._running_game_paths = running_paths
+        self._last_game_scan_at = datetime.now().astimezone().strftime("%H:%M:%S")
+        self.scan_status.setText(f"Last successful scan: {self._last_game_scan_at} local time")
         self._render_games()
 
     def _on_game_scan_failed(self, message: str) -> None:
         self.games_count.setText(f"Library scan unavailable: {message}")
+        self.scan_status.setText("Scan failed. Your existing library data was not refreshed.")
         self.games_list.clear()
         self._show_game_details(None)
 
-    def _on_game_scan_thread_finished(self) -> None:
+    def _on_game_scan_thread_finished(self, worker) -> None:
+        """Release only the worker that emitted this finished signal."""
+        if self._game_scan_thread is not worker:
+            return
+        self.scan_progress.hide()
         self.scan_games_button.setText("Rescan")
         self.scan_games_button.setEnabled(True)
         self._game_scan_thread = None
@@ -644,6 +665,8 @@ def apply_theme(app: QApplication) -> None:
         QPushButton#navActive {{ color: {ACCENT}; background: {PANEL_ALT}; border: 1px solid {BORDER}; text-align: left; padding: 10px; font-size: 13px; font-weight: 700; border-radius: 8px; }}
         QLabel#infoPanel, QListWidget#infoPanel {{ color: {TEXT}; background: {PANEL}; border: 1px solid {BORDER}; border-radius: 14px; padding: 14px; font-size: 13px; }}
         QListWidget#infoPanel {{ outline: 0; }}
+        QProgressBar#scanProgress {{ background: {BORDER}; border: 0; border-radius: 2px; }}
+        QProgressBar#scanProgress::chunk {{ background: {ACCENT}; border-radius: 2px; }}
         QLineEdit#gamesSearch {{ color: {TEXT}; background: {PANEL}; border: 1px solid {BORDER}; border-radius: 10px; padding: 11px 14px; selection-background-color: {ACCENT}; }}
         QLineEdit#gamesSearch:focus {{ border-color: {ACCENT}; }}
         QListWidget#infoPanel::item {{ padding: 10px 8px; border-bottom: 1px solid {BORDER}; }}
