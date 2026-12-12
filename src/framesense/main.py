@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
 
 from framesense.monitoring import SystemMonitor, SystemSnapshot
 from framesense.games import discover_installed_games
+from framesense.hardware import collect_hardware_info
 
 
 BG = "#090d16"
@@ -219,8 +220,14 @@ class MainWindow(QMainWindow):
         self.hardware_details.setObjectName("infoPanel")
         self.hardware_details.setWordWrap(True)
         self.hardware_details.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
-        hardware_layout.addWidget(self.hardware_details, 1)
+        hardware_layout.addWidget(self.hardware_details)
+        self.hardware_inventory = QLabel("Loading hardware inventory…")
+        self.hardware_inventory.setObjectName("infoPanel")
+        self.hardware_inventory.setWordWrap(True)
+        self.hardware_inventory.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+        hardware_layout.addWidget(self.hardware_inventory, 1)
         self.pages.addWidget(hardware)
+        self.refresh_hardware_inventory()
 
         games = QWidget()
         games_layout = QVBoxLayout(games)
@@ -296,6 +303,20 @@ class MainWindow(QMainWindow):
         layout.addLayout(row)
         layout.addWidget(chart)
         return panel
+
+    def refresh_hardware_inventory(self) -> None:
+        try:
+            info = collect_hardware_info()
+            physical = str(info.physical_cores) if info.physical_cores is not None else "Unavailable"
+            self.hardware_inventory.setText(
+                f"PROCESSOR\\n{info.processor}\\n\\n"
+                f"CPU CORES\\n{physical} physical / {info.logical_cores} logical\\n\\n"
+                f"OPERATING SYSTEM\\n{info.operating_system}\\n\\n"
+                f"ARCHITECTURE\\n{info.architecture}\\n\\n"
+                f"INSTALLED MEMORY\\n{info.total_memory_gb:.2f} GB"
+            )
+        except Exception as exc:
+            self.hardware_inventory.setText(f"Hardware inventory unavailable: {str(exc)[:140]}")
 
     def refresh_games(self) -> None:
         self.scan_games_button.setEnabled(False)
