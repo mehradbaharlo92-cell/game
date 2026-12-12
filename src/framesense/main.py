@@ -79,10 +79,12 @@ class HistoryChart(QFrame):
         self.setObjectName("historyChart")
         self.cpu = deque(maxlen=60)
         self.memory = deque(maxlen=60)
+        self.gpu = deque(maxlen=60)
 
-    def add_sample(self, cpu: float, memory: float) -> None:
+    def add_sample(self, cpu: float, memory: float, gpu: float | None = None) -> None:
         self.cpu.append(cpu)
         self.memory.append(memory)
+        self.gpu.append(gpu)
         self.update()
 
     def paintEvent(self, event) -> None:
@@ -96,6 +98,9 @@ class HistoryChart(QFrame):
             painter.drawLine(int(rect.left()), int(y), int(rect.right()), int(y))
         self._draw_line(painter, rect, self.cpu, ACCENT)
         self._draw_line(painter, rect, self.memory, BLUE)
+        gpu_values = [value for value in self.gpu]
+        if gpu_values and gpu_values[-1] is not None:
+            self._draw_line(painter, rect, gpu_values, GREEN)
         painter.end()
 
     @staticmethod
@@ -107,10 +112,13 @@ class HistoryChart(QFrame):
         points = list(values)
         width = rect.width()
         for index in range(1, len(points)):
+            previous, current = points[index - 1], points[index]
+            if previous is None or current is None:
+                continue
             x1 = rect.left() + width * (index - 1) / max(1, len(points) - 1)
             x2 = rect.left() + width * index / max(1, len(points) - 1)
-            y1 = rect.bottom() - rect.height() * points[index - 1] / 100
-            y2 = rect.bottom() - rect.height() * points[index] / 100
+            y1 = rect.bottom() - rect.height() * previous / 100
+            y2 = rect.bottom() - rect.height() * current / 100
             painter.drawLine(int(x1), int(y1), int(x2), int(y2))
 
 
@@ -325,8 +333,11 @@ class MainWindow(QMainWindow):
         cpu_key.setObjectName("legendCpu")
         memory_key = QLabel("● MEMORY")
         memory_key.setObjectName("legendMemory")
+        gpu_key = QLabel("● GPU")
+        gpu_key.setObjectName("legendGpu")
         legend.addWidget(cpu_key)
         legend.addWidget(memory_key)
+        legend.addWidget(gpu_key)
         row = QHBoxLayout()
         row.addWidget(title)
         row.addStretch(1)
@@ -438,8 +449,8 @@ class MainWindow(QMainWindow):
                 "Reported by the system sensor",
             )
 
-        self.chart.add_sample(snapshot.cpu_percent, snapshot.memory_percent)
-        self.performance_chart.add_sample(snapshot.cpu_percent, snapshot.memory_percent)
+        self.chart.add_sample(snapshot.cpu_percent, snapshot.memory_percent, snapshot.gpu_percent)
+        self.performance_chart.add_sample(snapshot.cpu_percent, snapshot.memory_percent, snapshot.gpu_percent)
         updated_at = datetime.fromisoformat(snapshot.timestamp).astimezone().strftime("%H:%M:%S")
         self.performance_summary.setText(
             f"CPU: {snapshot.cpu_percent:.1f}%    •    "
@@ -492,6 +503,7 @@ def apply_theme(app: QApplication) -> None:
         QLabel#liveBadge {{ color: {ACCENT}; background: #102b35; border: 1px solid #1d5260; padding: 8px 12px; border-radius: 9px; font-size: 10px; font-weight: 800; }}
         QLabel#legendCpu {{ color: {ACCENT}; font-size: 10px; font-weight: 700; }}
         QLabel#legendMemory {{ color: {BLUE}; font-size: 10px; font-weight: 700; }}
+        QLabel#legendGpu {{ color: {GREEN}; font-size: 10px; font-weight: 700; }}
         QFrame#historyChart {{ background: transparent; border: 0; }}
         QFrame#metricCard {{ background: qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 {PANEL}, stop:1 {PANEL_ALT}); }}
         QFrame#metricCard:hover {{ border: 1px solid #3b536f; }}
