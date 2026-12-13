@@ -29,7 +29,7 @@ jobs:
       - name: Install application and test dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e ".[dev]"
+          python -m pip install -e ".[dev,nvidia]"
 
       - name: Resolve package version
         shell: pwsh
@@ -115,4 +115,4 @@ jobs:
         shell: pwsh
         run: |
           $version = $env:GITHUB_REF_NAME -replace '^v', ''
-          gh release create $env:GITHUB_REF_NAME "dist/FrameSense-Portable-windows-x64.zip" "dist/FrameSense-Setup-$version.exe" --title "FrameSense $version" --generate-notes
+          gh release create $env:GITHUB_REF_NAME "dist/FrameSense-Portable-windows-x64.zip" "dist/installer/FrameSense-Setup-$version.exe" --title "FrameSense $version" --generate-notes
