@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
 )
 
 from framesense.monitoring import SystemMonitor, SystemSnapshot
+from framesense.presentmon import PresentMonProvider, find_running_game_process
 from framesense._version import __version__
 from framesense.games import detect_running_games, discover_installed_games
 from framesense.hardware import collect_graphics_adapters, collect_hardware_info
@@ -152,6 +153,7 @@ class MainWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
         self.monitor = SystemMonitor()
+        self.presentmon = PresentMonProvider()
         self.graphics_adapters = []
         self.setWindowTitle("FrameSense")
         icon_path = _asset_path("framesense.png")
@@ -351,6 +353,19 @@ class MainWindow(QMainWindow):
         details_layout.addWidget(self.game_detail_source)
         details_layout.addWidget(self.game_detail_path, 1)
         details_layout.addWidget(self.copy_game_path_button)
+        self.fps_value = QLabel("— FPS  •  — ms")
+        self.fps_value.setObjectName("metricValue")
+        self.fps_status = QLabel(self.presentmon.status)
+        self.fps_status.setObjectName("muted")
+        self.fps_status.setWordWrap(True)
+        self.fps_track_button = QPushButton("Track running game")
+        self.fps_track_button.setEnabled(self.presentmon.available)
+        self.fps_track_button.clicked.connect(self.toggle_fps_tracking)
+        details_layout.addSpacing(14)
+        details_layout.addWidget(QLabel("LIVE FRAME METRICS"))
+        details_layout.addWidget(self.fps_value)
+        details_layout.addWidget(self.fps_status)
+        details_layout.addWidget(self.fps_track_button)
         library_content.addWidget(details_panel, 2)
         games_layout.addLayout(library_content, 1)
         self.pages.addWidget(games)
@@ -510,6 +525,30 @@ class MainWindow(QMainWindow):
         self.game_detail_path.setText(f"INSTALL LOCATION\\n{game.install_dir}")
         self.copy_game_path_button.setEnabled(True)
 
+    def toggle_fps_tracking(self) -> None:
+        if self.presentmon.is_tracking:
+            self.presentmon.stop_tracking()
+            self.fps_track_button.setText("Track running game")
+            self.fps_value.setText("— FPS  •  — ms")
+            self.fps_status.setText("Frame capture stopped.")
+            return
+
+        current = self.games_list.currentItem()
+        if current is None:
+            self.fps_status.setText("Select a game from your library first.")
+            return
+        install_path = current.data(Qt.ItemDataRole.UserRole)
+        process = find_running_game_process(install_path)
+        if process is None:
+            self.fps_status.setText("No running process found inside this game's install folder.")
+            return
+        process_id, process_name = process
+        if self.presentmon.start_tracking(process_id):
+            self.fps_track_button.setText("Stop frame capture")
+            self.fps_status.setText(f"Tracking {process_name} (PID {process_id})…")
+        else:
+            self.fps_status.setText(self.presentmon.status)
+
     def _copy_selected_game_path(self) -> None:
         current = self.games_list.currentItem()
         if current is None:
@@ -575,10 +614,21 @@ class MainWindow(QMainWindow):
         thread = getattr(self, "_game_scan_thread", None)
         if thread is not None and thread.isRunning():
             thread.wait()
+        self.presentmon.close()
         self.monitor.close()
         super().closeEvent(event)
 
     def refresh(self) -> None:
+        if self.presentmon.is_tracking:
+            metrics = self.presentmon.poll()
+            if metrics is not None:
+                fps, frame_time = metrics
+                self.fps_value.setText(f"{fps:.0f} FPS  •  {frame_time:.2f} ms")
+            self.fps_status.setText(self.presentmon.status)
+            if not self.presentmon.is_tracking:
+                self.fps_track_button.setText("Track running game")
+        elif not self.presentmon.available:
+            self.fps_status.setText(self.presentmon.status)
         snapshot: SystemSnapshot = self.monitor.snapshot()
         self.cpu_card.update_metric(
             f"{snapshot.cpu_percent:.0f}%",
