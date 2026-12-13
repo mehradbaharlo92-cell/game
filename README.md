@@ -26,6 +26,7 @@ This release is a monitoring and game-library foundation. AMD and Intel GPU-spec
 - Windows 10 or later (primary target).
 - Python 3.11+ for running from source.
 - NVIDIA telemetry is optional and requires a compatible NVIDIA driver with NVML support.
+- FPS/frame-time capture is optional and requires PresentMon Service 2.3.1 or later; FrameSense connects to the installed service and does not install or manage Windows services.
 
 ## Run from source
 
@@ -61,6 +62,7 @@ pyinstaller --noconfirm --clean --windowed --name FrameSense --paths src src/fra
 
 - `src/framesense/main.py` — desktop interface and application entry point
 - `src/framesense/monitoring.py` — isolated system telemetry collection
+- `src/framesense/presentmon.py` — optional PresentMon frame telemetry client
 - `src/framesense/hardware.py` — read-only host hardware inventory
 - `src/framesense/games.py` — read-only Steam and Epic Games discovery
 - `tests/` — automated tests
