@@ -63,7 +63,7 @@ jobs:
 
       - name: Build portable application
         run: |
-          pyinstaller --noconfirm --clean --windowed --name FrameSense --icon assets/framesense.ico --add-data "assets;assets" --paths src --collect-all PySide6 --collect-all shiboken6 src/framesense/main.py
+          pyinstaller --noconfirm --clean --windowed --name FrameSense --icon assets/framesense.ico --add-data "assets;assets" --paths src src/framesense/main.py
           if (-not (Test-Path "dist/FrameSense/FrameSense.exe")) { throw "Portable executable was not created." }
           $app = Start-Process -FilePath "dist/FrameSense/FrameSense.exe" -PassThru
           Start-Sleep -Seconds 8
