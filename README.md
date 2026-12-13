@@ -54,7 +54,7 @@ Release packages are built on GitHub Actions. The application can also be packag
 
 ```powershell
 py -m pip install pyinstaller
-pyinstaller --noconfirm --clean --windowed --name FrameSense --paths src --collect-all PySide6 --collect-all shiboken6 src/framesense/main.py
+pyinstaller --noconfirm --clean --windowed --name FrameSense --paths src src/framesense/main.py
 ```
 
 ## Project structure
