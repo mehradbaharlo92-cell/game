@@ -42,14 +42,14 @@ def test_process_lookup_ignores_access_denied_and_unrelated_processes(tmp_path):
 
 
 def test_provider_reports_windows_requirement_on_other_platforms(tmp_path, monkeypatch):
-    monkeypatch.setattr(presentmon.os, "name", "posix")
+    monkeypatch.setattr(presentmon.sys, "platform", "linux")
     provider = presentmon.PresentMonProvider(tmp_path / "missing.dll")
     assert not provider.available
     assert "Windows only" in provider.status
 
 
 def test_provider_reports_missing_optional_service(tmp_path, monkeypatch):
-    monkeypatch.setattr(presentmon.os, "name", "nt")
+    monkeypatch.setattr(presentmon.sys, "platform", "win32")
     provider = presentmon.PresentMonProvider(tmp_path / "missing.dll")
     assert not provider.available
     assert "not installed" in provider.status
