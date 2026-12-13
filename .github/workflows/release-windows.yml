@@ -2,6 +2,8 @@ name: Windows release packages
 
 on:
   push:
+    branches:
+      - main
     tags:
       - "v*"
   workflow_dispatch:
@@ -31,7 +33,7 @@ jobs:
         shell: pwsh
         run: |
           $projectVersion = python -c "from framesense._version import __version__; print(__version__)"
-          if ($env:GITHUB_EVENT_NAME -eq "push") {
+          if ($env:GITHUB_EVENT_NAME -eq "push" -and $env:GITHUB_REF_TYPE -eq "tag") {
             $tagVersion = $env:GITHUB_REF_NAME.TrimStart('v')
             if ($tagVersion -ne $projectVersion) { throw "Release tag v$tagVersion does not match project version $projectVersion." }
             $packageVersion = $tagVersion
