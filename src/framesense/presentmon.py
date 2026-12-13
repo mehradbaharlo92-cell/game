@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import ctypes
 import os
+import sys
 import struct
 from pathlib import Path
 from typing import Callable
@@ -71,7 +72,7 @@ class PresentMonProvider:
         self.status = "PresentMon Service is not available."
         self._dll_path = Path(dll_path) if dll_path else self.default_dll_path()
 
-        if os.name != "nt":
+        if sys.platform != "win32":
             self.status = "FPS capture is supported on Windows only."
             return
         if not self._dll_path.is_file():
