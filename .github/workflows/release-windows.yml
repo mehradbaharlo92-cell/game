@@ -65,6 +65,10 @@ jobs:
         run: |
           pyinstaller --noconfirm --clean --windowed --name FrameSense --icon assets/framesense.ico --add-data "assets;assets" --paths src --hidden-import pynvml src/framesense/main.py
           if (-not (Test-Path "dist/FrameSense/FrameSense.exe")) { throw "Portable executable was not created." }
+          $archiveContents = pyi-archive_viewer -b -r "dist/FrameSense/FrameSense.exe" 2>&1 | Out-String
+          if ($LASTEXITCODE -ne 0) { throw "Could not inspect the packaged executable archive." }
+          if ($archiveContents -notmatch "(?i)pynvml") { throw "NVIDIA telemetry module pynvml is missing from the packaged executable." }
+          Write-Host "Verified: pynvml is present in the packaged executable archive."
           $app = Start-Process -FilePath "dist/FrameSense/FrameSense.exe" -PassThru
           Start-Sleep -Seconds 8
           if ($app.HasExited) { throw "Packaged application exited during startup smoke test (code $($app.ExitCode))." }
